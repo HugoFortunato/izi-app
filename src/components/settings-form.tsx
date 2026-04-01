@@ -178,105 +178,111 @@ export default function SettingsForm({
   };
 
   return (
-    <div className="min-h-screen w-full max-w-md mx-auto p-4 py-8 overflow-y-auto">
-      <div className="flex flex-col items-center justify-center space-y-6">
-        <h1 className="text-2xl md:text-4xl font-bold text-center">
-          Crie sua disponibilidade semanal
-        </h1>
+    <div className="flex h-dvh max-h-dvh w-full max-w-md mx-auto flex-col bg-gray-50">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-6">
+        <div className="flex flex-col items-center space-y-6 pb-4">
+          <h1 className="text-2xl md:text-4xl font-bold text-center">
+            Crie sua disponibilidade semanal
+          </h1>
 
-        <div
-          className={`flex flex-col items-center justify-center w-full overflow-hidden transition-all duration-500 ease-out ${
-            endDate
-              ? "max-h-0 opacity-0 -translate-y-2"
-              : "max-h-[420px] opacity-100 translate-y-0"
-          }`}
-        >
-          <Label>Selecione o último dia da sua agenda</Label>
-          <Calendar fromDate={new Date()} onDayClick={handleEndDateSelect} />
-        </div>
-
-        <div
-          className={`w-full overflow-hidden transition-all duration-500 ease-out ${
-            endDate
-              ? "max-h-[3000px] opacity-100 translate-y-0"
-              : "max-h-0 opacity-0 translate-y-2"
-          }`}
-        >
-          {endDate && (
-            <p className="text-xs text-muted-foreground mb-3">
-              Último dia da agenda: {format(endDate, "dd/MM/yyyy")}
-            </p>
-          )}
-          <div className="gap-10 w-full flex flex-col items-center justify-center">
-            <div className="space-y-2 mt-4 w-full">
-              <Label>Dias disponíveis</Label>
-              <div className="grid grid-cols-2 gap-2 w-full">
-                {AVAILABLE_DATES.map((dayObj) => {
-                  const selected = dayObj.value in availableDays;
-                  return (
-                    <Button
-                      key={dayObj.value}
-                      type="button"
-                      variant={selected ? "default" : "outline"}
-                      onClick={() =>
-                        selected
-                          ? removeDay(dayObj.value)
-                          : addDay(dayObj.value)
-                      }
-                    >
-                      {dayObj.display}
-                    </Button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {Object.entries(availableDays).map(([day, times]) => (
-              <div key={day} className="space-y-2">
-                <Label>Horários para {day}</Label>
-                <div className="flex flex-wrap gap-2">
-                  {TIMES.map((time) => {
-                    const selected = times?.includes(time);
-                    return (
-                      <Button
-                        key={time}
-                        type="button"
-                        size="sm"
-                        variant={selected ? "default" : "outline"}
-                        onClick={() => toggleTime(day, time)}
-                      >
-                        {time}
-                      </Button>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
+          <div
+            className={`flex w-full flex-col items-center justify-center transition-all duration-500 ease-out ${
+              endDate
+                ? "max-h-0 overflow-hidden opacity-0 -translate-y-2"
+                : "max-h-[420px] overflow-hidden opacity-100 translate-y-0"
+            }`}
+          >
+            <Label>Selecione o último dia da sua agenda</Label>
+            <Calendar fromDate={new Date()} onDayClick={handleEndDateSelect} />
           </div>
+
+          <div
+            className={`w-full transition-all duration-500 ease-out ${
+              endDate
+                ? "max-h-none opacity-100 translate-y-0"
+                : "max-h-0 overflow-hidden opacity-0 translate-y-2"
+            }`}
+          >
+            {endDate && (
+              <>
+                <p className="text-xs text-muted-foreground mb-3">
+                  Último dia da agenda: {format(endDate, "dd/MM/yyyy")}
+                </p>
+                <div className="flex w-full flex-col items-center gap-10">
+                  <div className="mt-4 w-full space-y-2">
+                    <Label>Dias disponíveis</Label>
+                    <div className="grid w-full grid-cols-2 gap-2">
+                      {AVAILABLE_DATES.map((dayObj) => {
+                        const selected = dayObj.value in availableDays;
+                        return (
+                          <Button
+                            key={dayObj.value}
+                            type="button"
+                            variant={selected ? "default" : "outline"}
+                            onClick={() =>
+                              selected
+                                ? removeDay(dayObj.value)
+                                : addDay(dayObj.value)
+                            }
+                          >
+                            {dayObj.display}
+                          </Button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {Object.entries(availableDays).map(([day, times]) => (
+                    <div key={day} className="w-full space-y-2">
+                      <Label>Horários para {day}</Label>
+                      <div className="flex flex-wrap gap-2">
+                        {TIMES.map((time) => {
+                          const selected = times?.includes(time);
+                          return (
+                            <Button
+                              key={time}
+                              type="button"
+                              size="sm"
+                              variant={selected ? "default" : "outline"}
+                              onClick={() => toggleTime(day, time)}
+                            >
+                              {time}
+                            </Button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+
+          <input
+            type="hidden"
+            name="available_days"
+            value={JSON.stringify(availableDays)}
+          />
+
+          {error && (
+            <div className="text-center text-sm text-red-500">{error}</div>
+          )}
         </div>
+      </div>
 
-        <input
-          type="hidden"
-          name="available_days"
-          value={JSON.stringify(availableDays)}
-        />
-
-        {error && (
-          <div className="text-red-500 text-sm text-center">{error}</div>
-        )}
-
-        {endDate && (
+      {endDate && (
+        <div className="shrink-0 border-t border-gray-200 bg-white px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.06)]">
           <Button
             type="button"
             onClick={handleSubmit}
             className="w-full"
             disabled={isPending}
           >
-            {isPending && <Loader className="animate-spin mr-2" />}
+            {isPending && <Loader className="mr-2 animate-spin" />}
             Salvar disponibilidade
           </Button>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }
