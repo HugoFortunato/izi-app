@@ -126,34 +126,45 @@ export default function EditScheduleDialog({
       return;
     }
 
-    if (!startTime || !endTime) {
-      toast.error("Selecione o horário de início e fim");
+    if (!startTime) {
+      toast.error("Informe o horário");
       return;
     }
 
-    if (
-      availableDays[selectedDates[0]].indexOf(startTime) >
-      availableDays[selectedDates[0]].indexOf(endTime)
-    ) {
-      toast.error("O horário de início deve ser anterior ao horário de fim");
-      return;
-    }
+    let timesToSend: string[];
 
-    const timesInRange = getTimesInRange(
-      availableDays[selectedDates[0]],
-      startTime,
-      endTime
-    );
+    if (action === "add") {
+      timesToSend = [startTime];
+    } else {
+      if (!endTime) {
+        toast.error("Selecione o horário de fim");
+        return;
+      }
 
-    if (timesInRange.length === 0) {
-      toast.error("Intervalo de horários inválido");
-      return;
+      if (
+        availableDays[selectedDates[0]].indexOf(startTime) >
+        availableDays[selectedDates[0]].indexOf(endTime)
+      ) {
+        toast.error("O horário de início deve ser anterior ao horário de fim");
+        return;
+      }
+
+      timesToSend = getTimesInRange(
+        availableDays[selectedDates[0]],
+        startTime,
+        endTime
+      );
+
+      if (timesToSend.length === 0) {
+        toast.error("Intervalo de horários inválido");
+        return;
+      }
     }
 
     startTransition(async () => {
       const result = await editScheduleSlots(
         selectedDates,
-        timesInRange,
+        timesToSend,
         action!
       );
 
@@ -264,46 +275,68 @@ export default function EditScheduleDialog({
 
               <div className="space-y-2">
                 <Label>Qual será o horário?</Label>
-                <div className="grid grid-cols-2 gap-3">
+                {action === "add" ? (
                   <div className="space-y-1">
-                    <span className="text-xs text-gray-500">Início</span>
-                    <Select value={startTime} onValueChange={setStartTime}>
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Início" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {availableDays[selectedDates[0]]?.map((time) => (
-                          <SelectItem key={time} value={time}>
-                            {time}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <span className="text-xs text-gray-500">Horário</span>
+                    <input
+                      type="time"
+                      value={startTime}
+                      onChange={(e) => setStartTime(e.target.value)}
+                      className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:border-ring"
+                    />
                   </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <span className="text-xs text-gray-500">Início</span>
+                      <Select value={startTime} onValueChange={setStartTime}>
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="Início" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {availableDays[selectedDates[0]]?.map((time) => (
+                            <SelectItem key={time} value={time}>
+                              {time}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
 
-                  <div className="space-y-1">
-                    <span className="text-xs text-gray-500">Fim</span>
-                    <Select value={endTime} onValueChange={setEndTime}>
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Fim" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {endTimeOptions?.map((time) => (
-                          <SelectItem key={time} value={time}>
-                            {time}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <div className="space-y-1">
+                      <span className="text-xs text-gray-500">Fim</span>
+                      <Select value={endTime} onValueChange={setEndTime}>
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="Fim" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {endTimeOptions?.map((time) => (
+                            <SelectItem key={time} value={time}>
+                              {time}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
 
-              {startTime && endTime && (
+              {action === "add" && startTime && (
                 <div className="rounded-md bg-gray-50 p-3">
                   <p className="text-xs text-gray-500 mb-1">
-                    Horários que serão{" "}
-                    {action === "add" ? "adicionados" : "removidos"}:
+                    Horário que será adicionado:
+                  </p>
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-green-100 text-green-700">
+                    {startTime}
+                  </span>
+                </div>
+              )}
+
+              {action === "remove" && startTime && endTime && (
+                <div className="rounded-md bg-gray-50 p-3">
+                  <p className="text-xs text-gray-500 mb-1">
+                    Horários que serão removidos:
                   </p>
                   <div className="flex flex-wrap gap-1">
                     {getTimesInRange(
@@ -313,11 +346,7 @@ export default function EditScheduleDialog({
                     ).map((t) => (
                       <span
                         key={t}
-                        className={`text-xs px-2 py-0.5 rounded-full ${
-                          action === "add"
-                            ? "bg-green-100 text-green-700"
-                            : "bg-red-100 text-red-700"
-                        }`}
+                        className="text-xs px-2 py-0.5 rounded-full bg-red-100 text-red-700"
                       >
                         {t}
                       </span>
@@ -342,7 +371,7 @@ export default function EditScheduleDialog({
                     isPending ||
                     selectedDates.length === 0 ||
                     !startTime ||
-                    !endTime
+                    (action === "remove" && !endTime)
                   }
                 >
                   {isPending && (
