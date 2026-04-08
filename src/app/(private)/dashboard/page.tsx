@@ -5,6 +5,7 @@ import { createClient } from "@/utils/supabase/server";
 import ScheduleLink from "@/components/schedule-link";
 import MySchedulesCard from "@/components/my-schedules-card";
 import SettingsCard from "@/components/settings-card";
+import EditScheduleDialog from "@/components/edit-schedule-dialog";
 
 export default async function Dashboard() {
   const supabase = await createClient();
@@ -46,15 +47,18 @@ export default async function Dashboard() {
     "Usuário";
 
   let hasAvailableDays = false;
+  let availableDaysObj: Record<string, string[]> = {};
 
   if (professional?.available_days) {
-    const availableDaysObj =
+    availableDaysObj =
       typeof professional.available_days === "string"
         ? JSON.parse(professional.available_days)
         : professional.available_days;
 
     hasAvailableDays = Object.keys(availableDaysObj).length > 0;
   }
+
+  console.log(professional?.available_days, "teste");
 
   return (
     <div className="bg-gray-50">
@@ -78,6 +82,12 @@ export default async function Dashboard() {
 
             <div>
               <MySchedulesCard />
+            </div>
+
+            <div className="md:col-span-2">
+              <EditScheduleDialog
+                availableDays={professional?.available_days}
+              />
             </div>
           </div>
         )}

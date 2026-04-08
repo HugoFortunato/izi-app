@@ -334,7 +334,11 @@ export default function ScheduleForm({
         />
       </div>
 
-      <Button type="submit" className="w-full">
+      <Button
+        disabled={isPending || !form.clientPhone || !form.reason}
+        type="submit"
+        className="w-full"
+      >
         {isPending && <Loader className="animate-spin" />}
         Confirmar agendamento
       </Button>
