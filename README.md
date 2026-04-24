@@ -1,294 +1,202 @@
-# 📅 Easy Schedule
+# izi
 
-Uma plataforma moderna e intuitiva para gerenciamento de agendamentos profissionais, desenvolvida com Next.js, TypeScript e Supabase.
+A modern scheduling platform for professionals. Share your availability link, let clients book appointments, and manage everything from a clean dashboard.
 
-![Easy Schedule](./public/easyschedule.png)
+<p align="center">
+  <img src="./public/izi-logo.png" alt="izi" width="400" />
+</p>
 
-## ✨ Características
+## What is izi?
 
-- 🔐 **Autenticação segura** com Supabase Auth
-- 📱 **Design responsivo** e minimalista
-- 🔗 **Links de agendamento compartilháveis**
-- 📊 **Dashboard intuitivo** para gerenciar agendamentos
-- 🎨 **Interface moderna** com Tailwind CSS
-- 🚀 **Performance otimizada** com Next.js 14
-- 🛡️ **TypeScript** para maior segurança de tipos
+izi is a self-service scheduling tool built for professionals (barbers, consultants, therapists, tutors, etc.) who need a simple way to manage appointments. You set your available days and time slots, share a unique link with your clients, and they book directly — no back-and-forth messaging needed.
 
-## 🛠️ Tecnologias Utilizadas
+Clients receive a WhatsApp confirmation link after booking, keeping communication simple and direct.
 
-- **Frontend**: Next.js 14, React 18, TypeScript
-- **Styling**: Tailwind CSS, Radix UI Components
-- **Backend**: Supabase (PostgreSQL, Auth, Real-time)
-- **Validação**: Zod
-- **Icons**: Lucide React
-- **Formatação**: Date-fns
+## Features
 
-## 📋 Pré-requisitos
+### For Professionals
 
-Antes de começar, certifique-se de ter instalado em sua máquina:
+- **Shareable scheduling link** — one unique URL clients use to book
+- **Availability management** — configure which days and time slots you're available
+- **Edit schedule** — add or remove time slots from your existing agenda
+- **Appointments dashboard** — view, edit, and cancel upcoming appointments
+- **Delete appointments by date** — bulk remove all bookings for a specific day
+- **Password management** — change password from the dashboard
+- **Password recovery** — forgot-password flow via email
 
-- [Node.js](https://nodejs.org/) (versão 18 ou superior)
-- [npm](https://www.npmjs.com/) ou [yarn](https://yarnpkg.com/)
-- [Git](https://git-scm.com/)
-- Uma conta no [Supabase](https://supabase.com/)
+### For Clients
 
-## 🚀 Instalação e Configuração
+- **Book via shared link** — select a day, pick a time slot, fill in contact info
+- **WhatsApp confirmation** — after booking, get a pre-filled WhatsApp message link
+- **No account required** — clients don't need to sign up
 
-### 1. Clone o repositório
+## Tech Stack
+
+| Layer | Technology |
+|-------|-----------|
+| Framework | Next.js 15 (App Router) |
+| Language | TypeScript |
+| UI | React 19, Tailwind CSS 4, Radix UI |
+| Backend / Auth / DB | Supabase (PostgreSQL + Auth + SSR) |
+| Date handling | date-fns |
+| Notifications | Sonner (toasts) |
+| Icons | Lucide React |
+| Deployment | Vercel |
+
+## Prerequisites
+
+- [Node.js](https://nodejs.org/) 18+
+- [npm](https://www.npmjs.com/)
+- A [Supabase](https://supabase.com/) project
+
+## Getting Started
+
+### 1. Clone the repository
 
 ```bash
-git clone https://github.com/seu-usuario/easy-schedule.git
+git clone https://github.com/your-username/easy-schedule.git
 cd easy-schedule
 ```
 
-### 2. Instale as dependências
+### 2. Install dependencies
 
 ```bash
 npm install
-# ou
-yarn install
 ```
 
-### 3. Configuração do Supabase
+### 3. Set up environment variables
 
-#### 3.1. Criar projeto no Supabase
+Create a `.env.local` file in the project root:
 
-1. Acesse [supabase.com](https://supabase.com)
-2. Crie uma nova conta ou faça login
-3. Clique em "New Project"
-4. Escolha sua organização e configure:
-   - **Nome do projeto**: easy-schedule
-   - **Senha do banco**: (crie uma senha segura)
-   - **Região**: escolha a mais próxima da sua localização
+```env
+NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
+NEXT_PUBLIC_URL=http://localhost:3000
+```
 
-#### 3.2. Configurar as tabelas do banco
+You can find these values in your Supabase project under **Settings > API**.
 
-No painel do Supabase, vá para **SQL Editor** e execute os seguintes comandos:
+### 4. Set up the database
+
+In the Supabase SQL Editor, create the required tables:
 
 ```sql
--- Criar tabela de profissionais
 CREATE TABLE professionals (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
   name VARCHAR(255) NOT NULL,
   email VARCHAR(255) UNIQUE NOT NULL,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+  available_days JSONB DEFAULT '{}'::jsonb,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
--- Criar tabela de agendamentos
 CREATE TABLE appointments (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
   professional_id UUID REFERENCES professionals(id) ON DELETE CASCADE,
   client_name VARCHAR(255) NOT NULL,
-  client_email VARCHAR(255),
+  client_phone VARCHAR(50),
   date DATE NOT NULL,
-  time TIME NOT NULL,
-  status VARCHAR(50) DEFAULT 'scheduled',
-  notes TEXT,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+  time VARCHAR(10) NOT NULL,
+  reason TEXT,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
-
--- Criar tabela de configurações de horários
-CREATE TABLE schedule_settings (
-  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-  professional_id UUID REFERENCES professionals(id) ON DELETE CASCADE,
-  day_of_week INTEGER NOT NULL, -- 0 = domingo, 1 = segunda, etc.
-  start_time TIME NOT NULL,
-  end_time TIME NOT NULL,
-  is_available BOOLEAN DEFAULT true,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-);
-
--- Criar políticas RLS (Row Level Security)
-ALTER TABLE professionals ENABLE ROW LEVEL SECURITY;
-ALTER TABLE appointments ENABLE ROW LEVEL SECURITY;
-ALTER TABLE schedule_settings ENABLE ROW LEVEL SECURITY;
-
--- Política para profissionais (usuários só veem seus próprios dados)
-CREATE POLICY "Users can view own profile" ON professionals
-  FOR SELECT USING (auth.uid()::text = email);
-
-CREATE POLICY "Users can update own profile" ON professionals
-  FOR UPDATE USING (auth.uid()::text = email);
-
-CREATE POLICY "Users can insert own profile" ON professionals
-  FOR INSERT WITH CHECK (auth.uid()::text = email);
-
--- Política para agendamentos
-CREATE POLICY "Professionals can view own appointments" ON appointments
-  FOR SELECT USING (
-    professional_id IN (
-      SELECT id FROM professionals WHERE email = auth.uid()::text
-    )
-  );
-
-CREATE POLICY "Anyone can create appointments" ON appointments
-  FOR INSERT WITH CHECK (true);
-
--- Política para configurações de horário
-CREATE POLICY "Professionals can manage own schedule" ON schedule_settings
-  FOR ALL USING (
-    professional_id IN (
-      SELECT id FROM professionals WHERE email = auth.uid()::text
-    )
-  );
 ```
 
-#### 3.3. Configurar autenticação
+The `available_days` column stores a JSON object like:
 
-1. No painel do Supabase, vá para **Authentication > Settings**
-2. Em **Site URL**, adicione: `http://localhost:3000`
-3. Em **Redirect URLs**, adicione: `http://localhost:3000/auth/callback`
-
-### 4. Configurar variáveis de ambiente
-
-1. Copie o arquivo de exemplo:
-
-```bash
-cp .env.example .env.local
+```json
+{
+  "10/04": ["08:00", "08:40", "09:20", "10:00"],
+  "11/04": ["14:00", "14:40", "15:20"],
+  "14/04": ["08:00", "09:20", "10:40"]
+}
 ```
 
-2. No painel do Supabase, vá para **Settings > API**
-3. Copie as chaves e configure o arquivo `.env.local`:
+Keys are dates in `DD/MM` format, values are arrays of available time slots.
 
-```env
-# Supabase
-NEXT_PUBLIC_SUPABASE_URL=sua_url_do_supabase
-NEXT_PUBLIC_SUPABASE_ANON_KEY=sua_chave_anonima_do_supabase
+### 5. Configure Supabase Auth
 
-# Next.js
-NEXTAUTH_SECRET=seu_secret_aleatorio_aqui
-NEXTAUTH_URL=http://localhost:3000
-```
+1. In the Supabase dashboard, go to **Authentication > URL Configuration**
+2. Set **Site URL** to `http://localhost:3000`
+3. Add `http://localhost:3000/auth/callback` to **Redirect URLs**
 
-### 5. Adicionar logos do projeto
-
-Coloque os seguintes arquivos na pasta `public/`:
-
-- `easyschedule.png` - Logo principal
-- `easyschedule-white.jpg` - Logo para fundo escuro
-
-### 6. Executar o projeto
+### 6. Run the development server
 
 ```bash
 npm run dev
-# ou
-yarn dev
 ```
 
-O projeto estará disponível em [http://localhost:3000](http://localhost:3000)
+Open [http://localhost:3000](http://localhost:3000).
 
-## 📁 Estrutura do Projeto
+## Project Structure
 
 ```
-easy-schedule/
-├── src/
-│   ├── app/                  # App Router (Next.js 14)
-│   │   ├── (auth)/          # Rotas de autenticação
-│   │   │   ├── signin/      # Página de login
-│   │   │   └── signup/      # Página de registro
-│   │   ├── (private)/       # Rotas protegidas
-│   │   │   ├── dashboard/   # Dashboard principal
-│   │   │   └── appointments/ # Página de agendamentos
-│   │   ├── (schedule)/      # Rotas públicas de agendamento
-│   │   ├── logout/          # Ações de logout
-│   │   └── layout.tsx       # Layout global
-│   ├── components/          # Componentes reutilizáveis
-│   │   ├── ui/             # Componentes base (Radix UI)
-│   │   ├── header.tsx      # Cabeçalho da aplicação
-│   │   ├── signin-form.tsx # Formulário de login
-│   │   └── ...
-│   ├── lib/                # Utilitários e configurações
-│   ├── types/              # Tipos TypeScript
-│   └── utils/              # Funções utilitárias
-│       └── supabase/       # Configuração do Supabase
-├── public/                 # Arquivos públicos
-├── package.json
-└── README.md
+src/
+├── app/
+│   ├── (auth)/                     # Auth pages (no layout nesting)
+│   │   ├── signin/                 # Sign in           → /signin
+│   │   ├── signup/                 # Sign up           → /signup
+│   │   ├── forgot-password/        # Forgot password   → /forgot-password
+│   │   ├── reset-password/         # Reset password    → /reset-password
+│   │   ├── auth/callback/          # OAuth callback    → /auth/callback
+│   │   └── confirm/                # Email confirm     → /confirm
+│   │
+│   ├── (private)/                  # Authenticated pages (shared header)
+│   │   ├── dashboard/              # Main dashboard    → /dashboard
+│   │   ├── availability/           # Manage time slots → /availability
+│   │   ├── appointments/           # View bookings     → /appointments
+│   │   └── change-password/        # Change password   → /change-password
+│   │
+│   ├── (schedule)/
+│   │   └── schedule/[id]/          # Public booking    → /schedule/:id
+│   │
+│   ├── (settings)/
+│   │   └── settings/               # Initial setup     → /settings
+│   │
+│   ├── logout/                     # Logout action
+│   └── error/                      # Error page        → /error
+│
+├── components/
+│   ├── ui/                         # Base UI (Button, Dialog, Select, etc.)
+│   ├── header.tsx                  # App header with avatar and logout
+│   ├── settings-form.tsx           # Availability setup form
+│   ├── schedule-form.tsx           # Client booking form
+│   ├── edit-schedule-dialog.tsx    # Add/remove time slots dialog
+│   ├── time-slot-actions.tsx       # Per-slot edit/delete actions
+│   ├── appointments-content.tsx    # Appointments list
+│   └── ...                         # Other feature components
+│
+├── utils/supabase/                 # Supabase client (server, client, middleware)
+├── types/                          # TypeScript types
+├── hooks/                          # Custom React hooks
+└── lib/                            # Utilities
 ```
 
-## 🔧 Scripts Disponíveis
+## Available Scripts
 
 ```bash
-# Desenvolvimento
-npm run dev
-
-# Build para produção
-npm run build
-
-# Iniciar servidor de produção
-npm run start
-
-# Linting
-npm run lint
-
-# Verificação de tipos
-npm run type-check
+npm run dev           # Start development server
+npm run build         # Production build
+npm run start         # Start production server
+npm run lint          # Run ESLint
+npm run format        # Format code with Prettier
+npm run format:check  # Check formatting
 ```
 
-## 🌟 Funcionalidades
+## Deployment
 
-### Para Profissionais
+The app is designed for [Vercel](https://vercel.com):
 
-- ✅ Registro e login seguro
-- ✅ Dashboard com visão geral dos agendamentos
-- ✅ Geração de link compartilhável para agendamentos
-- ✅ Visualização e gerenciamento de agendamentos
-- ✅ Configuração de horários disponíveis
+1. Connect your GitHub repository to Vercel
+2. Add the environment variables (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_URL`)
+3. Update the **Site URL** and **Redirect URLs** in Supabase to match your production domain
+4. Deploy
 
-### Para Clientes
+See [DEPLOY.md](./DEPLOY.md) for detailed instructions.
 
-- ✅ Agendamento através de link compartilhado
-- ✅ Interface intuitiva para seleção de horários
-- ✅ Confirmação automática por email
+## Contributing
 
-## 🚢 Deploy
+See [CONTRIBUTING.md](./CONTRIBUTING.md) for guidelines.
 
-### Vercel (Recomendado)
+## License
 
-1. Conecte seu repositório GitHub ao Vercel
-2. Configure as variáveis de ambiente no painel da Vercel
-3. Atualize a **Site URL** no Supabase para sua URL de produção
-4. Deploy automático a cada push na branch main
-
-### Outras plataformas
-
-O projeto pode ser deployado em qualquer plataforma que suporte Next.js:
-
-- Netlify
-- Railway
-- Heroku
-- AWS Amplify
-
-## 🤝 Contribuição
-
-1. Faça um fork do projeto
-2. Crie uma branch para sua feature (`git checkout -b feature/AmazingFeature`)
-3. Commit suas mudanças (`git commit -m 'Add some AmazingFeature'`)
-4. Push para a branch (`git push origin feature/AmazingFeature`)
-5. Abra um Pull Request
-
-## 📝 Licença
-
-Este projeto está sob a licença MIT. Veja o arquivo [LICENSE](LICENSE) para mais detalhes.
-
-## 🆘 Suporte
-
-Se você encontrar algum problema ou tiver dúvidas:
-
-1. Verifique se seguiu todos os passos de instalação
-2. Confira se as variáveis de ambiente estão corretas
-3. Verifique se o Supabase está configurado corretamente
-4. Abra uma [issue](https://github.com/seu-usuario/easy-schedule/issues) no GitHub
-
-## 📞 Contato
-
-- **Desenvolvedor**: Seu Nome
-- **Email**: seu.email@example.com
-- **LinkedIn**: [Seu LinkedIn](https://linkedin.com/in/seu-perfil)
-
----
-
-⭐ **Se este projeto foi útil para você, deixe uma estrela no GitHub!**
+MIT — see [LICENSE](./LICENSE).
