@@ -54,8 +54,8 @@ Clients receive a WhatsApp confirmation link after booking, keeping communicatio
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/your-username/easy-schedule.git
-cd easy-schedule
+git clone https://github.com/HugoFortunato/izi-app.git
+cd izi-app
 ```
 
 ### 2. Install dependencies
