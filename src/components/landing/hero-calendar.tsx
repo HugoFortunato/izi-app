@@ -25,6 +25,12 @@ const DAYS_AUTH = [
   { label: "SAB", date: "23", slots: ["09:00", "10:20"] },
 ];
 
+const FEATURED_DAY = {
+  compact: "QUI",
+  auth: "SAB",
+  full: "SAB",
+} as const;
+
 const SMOKE = [
   { left: "38%", delay: 0.2, duration: 3.4, size: 72 },
   { left: "50%", delay: 0.5, duration: 4.1, size: 110 },
@@ -43,6 +49,7 @@ export default function HeroCalendar({
   size?: "compact" | "auth" | "full";
 }) {
   const [floating, setFloating] = useState(false);
+  const [dayLit, setDayLit] = useState(false);
   const variant = size ?? (compact ? "compact" : "full");
   const isCompact = variant === "compact";
   const isAuth = variant === "auth";
@@ -50,8 +57,12 @@ export default function HeroCalendar({
   const puffScale = isCompact ? 0.7 : isAuth ? 0.95 : 1;
 
   useEffect(() => {
-    const id = window.setTimeout(() => setFloating(true), 1600);
-    return () => window.clearTimeout(id);
+    const floatId = window.setTimeout(() => setFloating(true), 1600);
+    const lightId = window.setTimeout(() => setDayLit(true), 2850);
+    return () => {
+      window.clearTimeout(floatId);
+      window.clearTimeout(lightId);
+    };
   }, []);
 
   return (
@@ -187,58 +198,93 @@ export default function HeroCalendar({
                     : "grid grid-cols-3 gap-2 sm:grid-cols-6 sm:gap-3"
               }
             >
-              {days.map((day, dayIndex) => (
-                <div key={day.label} className="space-y-2">
-                  <div
-                    className={
-                      isCompact
-                        ? "rounded-md bg-white/5 py-2 text-center"
-                        : "rounded-xl bg-white/5 py-3 text-center"
-                    }
-                  >
-                    <p className="font-mono text-[10px] text-zinc-500 sm:text-xs">
-                      {day.label}
-                    </p>
-                    <p
-                      className={
-                        isCompact
-                          ? "font-mono text-lg text-zinc-100"
-                          : isAuth
-                            ? "font-mono text-2xl text-zinc-100 xl:text-3xl"
-                            : "font-mono text-2xl text-zinc-100 sm:text-3xl"
-                      }
-                    >
-                      {day.date}
-                    </p>
-                  </div>
-                  {day.slots.map((slot, slotIndex) => (
+              {days.map((day, dayIndex) => {
+                const featured = day.label === FEATURED_DAY[variant];
+                const lit = featured && dayLit;
+
+                return (
+                  <div key={day.label} className="relative space-y-2">
                     <motion.div
-                      key={slot}
                       className={
-                        isCompact
-                          ? "rounded-md border border-emerald-400/20 bg-emerald-400/10 px-1 py-1.5 text-center font-mono text-[10px] text-emerald-200"
-                          : isAuth
-                            ? "rounded-lg border border-emerald-400/20 bg-emerald-400/10 px-1 py-2.5 text-center font-mono text-xs text-emerald-200"
-                            : "rounded-lg border border-emerald-400/20 bg-emerald-400/10 px-1 py-2.5 text-center font-mono text-xs text-emerald-200 sm:text-sm"
+                        lit
+                          ? isCompact
+                            ? "rounded-md bg-amber-400/15 py-2 text-center ring-1 ring-amber-200/40"
+                            : "rounded-xl bg-amber-400/15 py-3 text-center ring-1 ring-amber-200/40"
+                          : isCompact
+                            ? "rounded-md bg-white/5 py-2 text-center"
+                            : "rounded-xl bg-white/5 py-3 text-center"
                       }
-                      initial={{ opacity: 0, y: 8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{
-                        delay: 1.15 + dayIndex * 0.12 + slotIndex * 0.08,
-                      }}
+                      animate={
+                        lit
+                          ? {
+                              scale: [1, 1.08, 1],
+                              boxShadow: [
+                                "0 0 0 0 rgba(251,191,36,0)",
+                                "0 0 28px 8px rgba(251,191,36,0.35)",
+                                "0 0 18px 4px rgba(251,191,36,0.18)",
+                              ],
+                            }
+                          : {
+                              scale: 1,
+                              boxShadow: "0 0 0 0 rgba(251,191,36,0)",
+                            }
+                      }
+                      transition={{ duration: 0.55, ease: "easeOut" }}
                     >
-                      {slot}
+                      <p
+                        className={
+                          lit
+                            ? "font-mono text-[10px] text-amber-200/80 sm:text-xs"
+                            : "font-mono text-[10px] text-zinc-500 sm:text-xs"
+                        }
+                      >
+                        {day.label}
+                      </p>
+                      <p
+                        className={
+                          lit
+                            ? isCompact
+                              ? "font-mono text-lg text-amber-100"
+                              : "font-mono text-2xl text-amber-100 xl:text-3xl"
+                            : isCompact
+                              ? "font-mono text-lg text-zinc-100"
+                              : isAuth
+                                ? "font-mono text-2xl text-zinc-100 xl:text-3xl"
+                                : "font-mono text-2xl text-zinc-100 sm:text-3xl"
+                        }
+                      >
+                        {day.date}
+                      </p>
                     </motion.div>
-                  ))}
-                </div>
-              ))}
+                    {day.slots.map((slot, slotIndex) => (
+                      <motion.div
+                        key={slot}
+                        className={
+                          isCompact
+                            ? "rounded-md border border-emerald-400/20 bg-emerald-400/10 px-1 py-1.5 text-center font-mono text-[10px] text-emerald-200"
+                            : isAuth
+                              ? "rounded-lg border border-emerald-400/20 bg-emerald-400/10 px-1 py-2.5 text-center font-mono text-xs text-emerald-200"
+                              : "rounded-lg border border-emerald-400/20 bg-emerald-400/10 px-1 py-2.5 text-center font-mono text-xs text-emerald-200 sm:text-sm"
+                        }
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{
+                          delay: 1.15 + dayIndex * 0.12 + slotIndex * 0.08,
+                        }}
+                      >
+                        {slot}
+                      </motion.div>
+                    ))}
+                  </div>
+                );
+              })}
             </div>
           </div>
         </motion.div>
       </div>
 
       <motion.div
-        className={isCompact ? "absolute bottom-0 z-10" : "relative z-10 -mt-6"}
+        className={isCompact ? "absolute bottom-0 z-30" : "relative z-30 -mt-6"}
         initial={{ opacity: 0, y: 24, scale: 0.85 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.7, ease: "easeOut" }}
@@ -251,62 +297,103 @@ export default function HeroCalendar({
 
 function MagicLamp({ size }: { size: "compact" | "auth" | "full" }) {
   const width = size === "compact" ? 220 : size === "auth" ? 300 : 340;
-  const height = size === "compact" ? 92 : size === "auth" ? 126 : 142;
+  const bodyHeight = size === "compact" ? 92 : size === "auth" ? 126 : 142;
+  const height = size === "compact" ? 210 : size === "auth" ? 280 : 320;
+  const uid = `lamp-${size}`;
+  const restD = "M168 34C168 22 176 16 186 16";
+  const reachD =
+    size === "compact"
+      ? "M168 34C176 8 196 -36 206 -72"
+      : "M168 34C186 6 214 -48 236 -92";
+  const restTip = { cx: 186, cy: 16 };
+  const reachTip =
+    size === "compact" ? { cx: 206, cy: -72 } : { cx: 236, cy: -92 };
 
   return (
-    <svg
-      width={width}
-      height={height}
-      viewBox="0 0 220 92"
-      fill="none"
-      aria-hidden
-      className="drop-shadow-[0_12px_30px_rgba(251,191,36,0.35)]"
-    >
-      <ellipse cx="110" cy="86" rx="70" ry="6" fill="url(#lampShadow)" />
-      <path
-        d="M48 62c8-18 28-28 62-28s54 10 62 28c-16 10-38 16-62 16s-46-6-62-16Z"
-        fill="url(#lampBody)"
-      />
-      <path
-        d="M36 58c-10 2-18 8-22 16 14 2 28 2 38-4 2-4 0-10-16-12Z"
-        fill="url(#lampSpout)"
-      />
-      <path
-        d="M154 40c10-2 22 2 28 10-8 6-20 8-30 4-2-4 0-12 2-14Z"
-        fill="url(#lampLid)"
-      />
-      <path
-        d="M168 34c0-10 8-18 18-18"
-        stroke="#FDE68A"
-        strokeWidth="3"
-        strokeLinecap="round"
-      />
-      <circle cx="188" cy="14" r="5" fill="#FDE68A" />
-      <defs>
-        <linearGradient id="lampBody" x1="48" y1="34" x2="172" y2="78">
-          <stop stopColor="#F59E0B" />
-          <stop offset="0.5" stopColor="#FBBF24" />
-          <stop offset="1" stopColor="#B45309" />
-        </linearGradient>
-        <linearGradient id="lampSpout" x1="14" y1="58" x2="52" y2="74">
-          <stop stopColor="#FCD34D" />
-          <stop offset="1" stopColor="#D97706" />
-        </linearGradient>
-        <linearGradient id="lampLid" x1="154" y1="38" x2="182" y2="54">
-          <stop stopColor="#FDE68A" />
-          <stop offset="1" stopColor="#F59E0B" />
-        </linearGradient>
-        <radialGradient
-          id="lampShadow"
-          cx="0"
-          cy="0"
-          r="1"
-          gradientTransform="translate(110 86) scale(70 6)"
-        >
-          <stop stopColor="#F59E0B" stopOpacity="0.45" />
-          <stop offset="1" stopColor="#F59E0B" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-    </svg>
+    <div className="relative" style={{ width, height: bodyHeight }}>
+      <svg
+        width={width}
+        height={height}
+        viewBox="0 -110 220 202"
+        fill="none"
+        aria-hidden
+        overflow="visible"
+        className="pointer-events-none absolute bottom-0 left-1/2 -translate-x-1/2 drop-shadow-[0_12px_30px_rgba(251,191,36,0.35)]"
+      >
+        <ellipse cx="110" cy="86" rx="70" ry="6" fill={`url(#${uid}-shadow)`} />
+        <path
+          d="M48 62c8-18 28-28 62-28s54 10 62 28c-16 10-38 16-62 16s-46-6-62-16Z"
+          fill={`url(#${uid}-body)`}
+        />
+        <path
+          d="M36 58c-10 2-18 8-22 16 14 2 28 2 38-4 2-4 0-10-16-12Z"
+          fill={`url(#${uid}-spout)`}
+        />
+        <path
+          d="M154 40c10-2 22 2 28 10-8 6-20 8-30 4-2-4 0-12 2-14Z"
+          fill={`url(#${uid}-lid)`}
+        />
+        <motion.path
+          d={restD}
+          stroke="#FDE68A"
+          strokeWidth="3"
+          strokeLinecap="round"
+          fill="none"
+          animate={{ d: [restD, restD, reachD, reachD, restD] }}
+          transition={{
+            duration: 2.6,
+            delay: 1.55,
+            times: [0, 0.1, 0.5, 0.62, 1],
+            ease: "easeInOut",
+          }}
+        />
+        <motion.circle
+          cx={restTip.cx}
+          cy={restTip.cy}
+          r="5"
+          fill="#FDE68A"
+          animate={{
+            cx: [restTip.cx, restTip.cx, reachTip.cx, reachTip.cx, restTip.cx],
+            cy: [restTip.cy, restTip.cy, reachTip.cy, reachTip.cy, restTip.cy],
+            scale: [1, 1, 1.45, 1.45, 1],
+            opacity: [0.75, 0.75, 1, 1, 0.8],
+          }}
+          transition={{
+            duration: 2.6,
+            delay: 1.55,
+            times: [0, 0.1, 0.5, 0.62, 1],
+            ease: "easeInOut",
+          }}
+          style={{
+            filter: "drop-shadow(0 0 10px #FDE68A)",
+          }}
+        />
+        <defs>
+          <linearGradient id={`${uid}-body`} x1="48" y1="34" x2="172" y2="78">
+            <stop stopColor="#F59E0B" />
+            <stop offset="0.5" stopColor="#FBBF24" />
+            <stop offset="1" stopColor="#B45309" />
+          </linearGradient>
+          <linearGradient id={`${uid}-spout`} x1="14" y1="58" x2="52" y2="74">
+            <stop stopColor="#FCD34D" />
+            <stop offset="1" stopColor="#D97706" />
+          </linearGradient>
+          <linearGradient id={`${uid}-lid`} x1="154" y1="38" x2="182" y2="54">
+            <stop stopColor="#FDE68A" />
+            <stop offset="1" stopColor="#F59E0B" />
+          </linearGradient>
+          <radialGradient
+            id={`${uid}-shadow`}
+            cx="0"
+            cy="0"
+            r="1"
+            gradientTransform="translate(110 86) scale(70 6)"
+          >
+            <stop stopColor="#F59E0B" stopOpacity="0.45" />
+            <stop offset="1" stopColor="#F59E0B" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+      </svg>
+    </div>
   );
 }
