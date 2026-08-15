@@ -169,9 +169,17 @@ export default function ScheduleForm({
   };
 
   const isTimeInPast = (time: string, selectedDate: string) => {
+    if (!selectedDate) return false;
+
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const selectedDateObj = new Date(selectedDate);
+
+    const [yearStr, monthStr, dayStr] = selectedDate.split("-");
+    const selectedDateObj = new Date(
+      Number(yearStr),
+      Number(monthStr) - 1,
+      Number(dayStr)
+    );
 
     if (selectedDateObj.getTime() !== today.getTime()) {
       return false;
