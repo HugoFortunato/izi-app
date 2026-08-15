@@ -59,7 +59,23 @@ type Step = "choose" | "configure";
 type Action = "add" | "remove";
 
 interface EditScheduleDialogProps {
-  availableDays: Record<string, string[]>;
+  availableDays: Record<string, string[]> | string | null;
+}
+
+function asAvailableDays(
+  raw: Record<string, string[]> | string | null | undefined
+): Record<string, string[]> {
+  if (!raw) return {};
+
+  try {
+    const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+      return {};
+    }
+    return parsed as Record<string, string[]>;
+  } catch {
+    return {};
+  }
 }
 
 export default function EditScheduleDialog({
@@ -72,13 +88,12 @@ export default function EditScheduleDialog({
   const [startTime, setStartTime] = useState<string>("");
   const [endTime, setEndTime] = useState<string>("");
   const [isPending, startTransition] = useTransition();
+  const days = asAvailableDays(availableDays);
 
-  const sortedDates = Object.keys(availableDays)
+  const sortedDates = Object.keys(days)
     .filter(
       (date) =>
-        availableDays[date] &&
-        Array.isArray(availableDays[date]) &&
-        availableDays[date].length > 0
+        Array.isArray(days[date]) && days[date].length > 0
     )
     .sort((a, b) => {
       const [dayA, monthA] = a.split("/").map(Number);
@@ -111,6 +126,10 @@ export default function EditScheduleDialog({
     );
   };
 
+  const selectedDayTimes = selectedDates[0]
+    ? (days[selectedDates[0]] ?? [])
+    : [];
+
   const handleUpdate = () => {
     if (selectedDates.length === 0) {
       toast.error("Selecione pelo menos uma data para continuar");
@@ -132,19 +151,20 @@ export default function EditScheduleDialog({
         return;
       }
 
+      if (selectedDayTimes.length === 0) {
+        toast.error("Essa data não possui horários cadastrados");
+        return;
+      }
+
       if (
-        availableDays[selectedDates[0]].indexOf(startTime) >
-        availableDays[selectedDates[0]].indexOf(endTime)
+        selectedDayTimes.indexOf(startTime) >
+        selectedDayTimes.indexOf(endTime)
       ) {
         toast.error("O horário de início deve ser anterior ao horário de fim");
         return;
       }
 
-      timesToSend = getTimesInRange(
-        availableDays[selectedDates[0]],
-        startTime,
-        endTime
-      );
+      timesToSend = getTimesInRange(selectedDayTimes, startTime, endTime);
 
       if (timesToSend.length === 0) {
         toast.error("Intervalo de horários inválido");
@@ -177,21 +197,29 @@ export default function EditScheduleDialog({
   };
 
   const endTimeOptions = startTime
-    ? availableDays[selectedDates[0]].filter(
-        (t) =>
-          availableDays[selectedDates[0]].indexOf(t) >=
-          availableDays[selectedDates[0]].indexOf(startTime)
+    ? selectedDayTimes.filter(
+        (t) => selectedDayTimes.indexOf(t) >= selectedDayTimes.indexOf(startTime)
       )
-    : availableDays[selectedDates[0]];
+    : selectedDayTimes;
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <Button
         onClick={() => setOpen(true)}
         variant="outline"
-        className="w-full border-dashed border-2 border-gray-300 hover:border-gray-400 h-auto py-4"
+        className="h-full min-h-[160px] w-full items-start justify-start whitespace-normal rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-5 text-left shadow-none hover:border-white/20 hover:bg-white/[0.05]"
       >
-        <span className="text-sm font-medium text-gray-600">Editar agenda</span>
+        <span className="block w-full">
+          <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-zinc-500">
+            ajustar
+          </span>
+          <span className="mt-3 block text-lg font-medium tracking-tight text-zinc-100">
+            Editar horários
+          </span>
+          <span className="mt-1 block text-sm font-normal text-zinc-400">
+            Adicione ou remova slots da agenda atual.
+          </span>
+        </span>
       </Button>
 
       <DialogContent>
@@ -211,21 +239,21 @@ export default function EditScheduleDialog({
 
         <div className="px-6 pb-6">
           {step === "choose" && (
-            <div className="flex gap-3 mt-4">
+            <div className="mt-4 flex gap-3">
               <Button
-                variant="outline"
-                className="flex-1 h-20 flex-col gap-2 hover:border-red-300 hover:bg-red-50"
+                type="button"
+                className="h-24 flex-1 flex-col gap-2 rounded-2xl border border-white/15 bg-white/[0.04] text-zinc-100 shadow-none hover:border-red-400/40 hover:bg-red-400/10 hover:text-zinc-100"
                 onClick={() => handleActionSelect("remove")}
               >
-                <Trash2 className="w-5 h-5 text-red-500" />
+                <Trash2 className="h-5 w-5 text-red-400" />
                 <span>Remover</span>
               </Button>
               <Button
-                variant="outline"
-                className="flex-1 h-20 flex-col gap-2 hover:border-green-300 hover:bg-green-50"
+                type="button"
+                className="h-24 flex-1 flex-col gap-2 rounded-2xl border border-white/15 bg-white/[0.04] text-zinc-100 shadow-none hover:border-emerald-400/40 hover:bg-emerald-400/10 hover:text-zinc-100"
                 onClick={() => handleActionSelect("add")}
               >
-                <Plus className="w-5 h-5 text-green-500" />
+                <Plus className="h-5 w-5 text-emerald-400" />
                 <span>Adicionar</span>
               </Button>
             </div>
@@ -234,10 +262,12 @@ export default function EditScheduleDialog({
           {step === "configure" && (
             <div className="mt-4 space-y-6">
               <div className="space-y-2">
-                <Label>Selecione os dias que deseja atualizar</Label>
+                <Label className="text-zinc-300">
+                  Selecione os dias que deseja atualizar
+                </Label>
                 <div className="flex flex-wrap gap-2">
                   {sortedDates.length === 0 ? (
-                    <p className="text-sm text-gray-400 italic">
+                    <p className="text-sm italic text-zinc-500">
                       Nenhum dia disponível na agenda
                     </p>
                   ) : (
@@ -248,7 +278,11 @@ export default function EditScheduleDialog({
                           key={date}
                           type="button"
                           size="sm"
-                          variant={selected ? "default" : "outline"}
+                          className={
+                            selected
+                              ? "rounded-full bg-zinc-100 text-zinc-950 hover:bg-white"
+                              : "rounded-full border border-white/15 bg-white/[0.04] text-zinc-200 shadow-none hover:bg-white/10 hover:text-zinc-100"
+                          }
                           onClick={() => {
                             toggleDate(date);
                             setSelectedDates([date]);
@@ -265,27 +299,49 @@ export default function EditScheduleDialog({
               </div>
 
               <div className="space-y-2">
-                <Label>Qual será o horário?</Label>
+                <Label className="text-zinc-300">Qual será o horário?</Label>
                 {action === "add" ? (
                   <div className="space-y-1">
-                    <span className="text-xs text-gray-500">Horário</span>
-                    <input
-                      type="time"
-                      value={startTime}
-                      onChange={(e) => setStartTime(e.target.value)}
-                      className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:border-ring"
-                    />
+                    <span className="text-xs text-zinc-500">Horário</span>
+                    <div
+                      onPointerDownCapture={(event) => {
+                        if (selectedDates.length > 0) return;
+                        event.preventDefault();
+                        event.stopPropagation();
+                        toast.error("Selecione um dia para escolher o horário");
+                      }}
+                    >
+                      <input
+                        type="time"
+                        value={startTime}
+                        onChange={(e) => setStartTime(e.target.value)}
+                        disabled={selectedDates.length === 0}
+                        className="lp-datetime flex h-9 w-full rounded-md border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-zinc-100 shadow-xs placeholder:text-zinc-500 focus-visible:border-white/25 focus-visible:ring-[3px] focus-visible:ring-white/15 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40"
+                      />
+                    </div>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 gap-3">
+                  <div
+                    className="grid grid-cols-2 gap-3"
+                    onPointerDownCapture={(event) => {
+                      if (selectedDates.length > 0) return;
+                      event.preventDefault();
+                      event.stopPropagation();
+                      toast.error("Selecione um dia para escolher o horário");
+                    }}
+                  >
                     <div className="space-y-1">
-                      <span className="text-xs text-gray-500">Início</span>
-                      <Select value={startTime} onValueChange={setStartTime}>
-                        <SelectTrigger className="w-full">
+                      <span className="text-xs text-zinc-500">Início</span>
+                      <Select
+                        value={startTime}
+                        onValueChange={setStartTime}
+                        disabled={selectedDates.length === 0}
+                      >
+                        <SelectTrigger className="w-full border-white/10 bg-white/[0.04] text-zinc-100 disabled:opacity-40">
                           <SelectValue placeholder="Início" />
                         </SelectTrigger>
-                        <SelectContent>
-                          {availableDays[selectedDates[0]]?.map((time) => (
+                        <SelectContent className="border-white/10 bg-[#09090b] text-zinc-100">
+                          {selectedDayTimes.map((time) => (
                             <SelectItem key={time} value={time}>
                               {time}
                             </SelectItem>
@@ -295,12 +351,16 @@ export default function EditScheduleDialog({
                     </div>
 
                     <div className="space-y-1">
-                      <span className="text-xs text-gray-500">Fim</span>
-                      <Select value={endTime} onValueChange={setEndTime}>
-                        <SelectTrigger className="w-full">
+                      <span className="text-xs text-zinc-500">Fim</span>
+                      <Select
+                        value={endTime}
+                        onValueChange={setEndTime}
+                        disabled={selectedDates.length === 0}
+                      >
+                        <SelectTrigger className="w-full border-white/10 bg-white/[0.04] text-zinc-100 disabled:opacity-40">
                           <SelectValue placeholder="Fim" />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent className="border-white/10 bg-[#09090b] text-zinc-100">
                           {endTimeOptions?.map((time) => (
                             <SelectItem key={time} value={time}>
                               {time}
@@ -314,30 +374,30 @@ export default function EditScheduleDialog({
               </div>
 
               {action === "add" && startTime && (
-                <div className="rounded-md bg-gray-50 p-3">
-                  <p className="text-xs text-gray-500 mb-1">
+                <div className="rounded-md border border-white/10 bg-white/[0.04] p-3">
+                  <p className="mb-1 text-xs text-zinc-500">
                     Horário que será adicionado:
                   </p>
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-green-100 text-green-700">
+                  <span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2 py-0.5 text-xs text-emerald-200">
                     {startTime}
                   </span>
                 </div>
               )}
 
               {action === "remove" && startTime && endTime && (
-                <div className="rounded-md bg-gray-50 p-3">
-                  <p className="text-xs text-gray-500 mb-1">
+                <div className="rounded-md border border-white/10 bg-white/[0.04] p-3">
+                  <p className="mb-1 text-xs text-zinc-500">
                     Horários que serão removidos:
                   </p>
                   <div className="flex flex-wrap gap-1">
                     {getTimesInRange(
-                      availableDays[selectedDates[0]],
+                      selectedDayTimes,
                       startTime,
                       endTime
                     ).map((t) => (
                       <span
                         key={t}
-                        className="text-xs px-2 py-0.5 rounded-full bg-red-100 text-red-700"
+                        className="rounded-full border border-red-400/20 bg-red-400/10 px-2 py-0.5 text-xs text-red-200"
                       >
                         {t}
                       </span>
@@ -348,15 +408,16 @@ export default function EditScheduleDialog({
 
               <div className="flex gap-2">
                 <Button
-                  variant="outline"
-                  className="flex-1"
+                  type="button"
+                  className="flex-1 rounded-full border border-white/15 bg-white/[0.04] text-zinc-200 shadow-none hover:bg-white/10 hover:text-zinc-100"
                   onClick={resetState}
                   disabled={isPending}
                 >
                   Voltar
                 </Button>
                 <Button
-                  className="flex-1"
+                  type="button"
+                  className="flex-1 rounded-full bg-zinc-100 text-zinc-950 hover:bg-white"
                   onClick={handleUpdate}
                   disabled={
                     isPending ||

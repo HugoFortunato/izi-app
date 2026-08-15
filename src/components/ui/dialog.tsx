@@ -135,7 +135,7 @@ function DialogContent({ children, className, onClose }: DialogContentProps) {
         ref={contentRef}
         tabIndex={-1}
         className={cn(
-          "relative z-50 w-full max-w-lg mx-4 bg-white rounded-lg shadow-lg",
+          "relative z-50 mx-4 w-full max-w-lg rounded-2xl border border-white/10 bg-[#09090b] text-zinc-100 shadow-[0_30px_80px_rgba(0,0,0,0.55)] [color-scheme:dark]",
           "animate-in fade-in-0 zoom-in-95 duration-200",
           "max-h-[90vh] overflow-y-auto",
           className
@@ -145,7 +145,7 @@ function DialogContent({ children, className, onClose }: DialogContentProps) {
         <Button
           variant="ghost"
           size="sm"
-          className="absolute right-2 top-2 h-6 w-6 p-0 rounded-full hover:bg-gray-100"
+          className="absolute right-2 top-2 h-6 w-6 rounded-full p-0 text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
           onClick={handleClose}
         >
           <X className="h-4 w-4" />
@@ -199,7 +199,7 @@ interface DialogDescriptionProps {
 }
 
 function DialogDescription({ children, className }: DialogDescriptionProps) {
-  return <p className={cn("text-sm text-gray-500", className)}>{children}</p>;
+  return <p className={cn("text-sm text-zinc-400", className)}>{children}</p>;
 }
 
 export {

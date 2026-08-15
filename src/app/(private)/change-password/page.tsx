@@ -12,18 +12,21 @@ export default async function ChangePasswordPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="max-w-2xl mx-auto px-4 py-8">
-        <div className="mb-8">
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">
-            Alterar Senha
-          </h1>
-          <p className="text-gray-600">Defina uma nova senha para sua conta</p>
-        </div>
+    <div className="mx-auto max-w-2xl px-4 py-10">
+      <div className="mb-10">
+        <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-zinc-500">
+          ~/senha#
+        </p>
+        <h1 className="mt-3 text-3xl font-medium tracking-tight text-zinc-100">
+          Alterar Senha
+        </h1>
+        <p className="mt-2 text-zinc-400">
+          Defina uma nova senha para sua conta
+        </p>
+      </div>
 
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-          <ChangePasswordForm />
-        </div>
+      <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+        <ChangePasswordForm />
       </div>
     </div>
   );

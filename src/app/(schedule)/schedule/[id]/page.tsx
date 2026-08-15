@@ -15,9 +15,5 @@ export default async function SchedulePage({ params }: PageProps) {
     .eq("id", id)
     .single();
 
-  return (
-    <div className="flex w-screen h-screen items-center justify-center px-4">
-      <ScheduleForm professionalId={id} professionalData={data} />
-    </div>
-  );
+  return <ScheduleForm professionalId={id} professionalData={data} />;
 }

@@ -40,17 +40,17 @@ export default function TimeSlotActions({ date, time }: TimeSlotActionsProps) {
 
   if (isEditing) {
     return (
-      <div className="flex items-center gap-2 text-sm bg-gray-50 px-3 py-2 rounded-md">
+      <div className="flex items-center gap-2 rounded-md bg-white/5 px-3 py-2 text-sm">
         <input
           type="time"
           value={newTime}
           onChange={(e) => setNewTime(e.target.value)}
-          className="flex-1 px-2 py-1 border border-gray-300 rounded-md text-sm font-medium text-gray-700"
+          className="lp-datetime flex-1 rounded-md border border-white/10 bg-transparent px-2 py-1 text-sm font-medium text-zinc-100"
         />
 
         <button
           onClick={handleCancel}
-          className="p-1 text-red-600 hover:bg-red-50 rounded transition-colors"
+          className="rounded p-1 text-red-400 transition-colors hover:bg-red-400/10"
           title="Cancelar"
         >
           <X className="w-4 h-4" />
@@ -62,7 +62,7 @@ export default function TimeSlotActions({ date, time }: TimeSlotActionsProps) {
   return (
     <div
       key={time}
-      className="flex items-center justify-between text-sm text-gray-700 bg-gray-50 px-3 py-2 rounded-md group"
+      className="group flex items-center justify-between rounded-md bg-white/5 px-3 py-2 text-sm text-zinc-200"
     >
       <div className="flex items-center gap-2">
         <div className="w-2 h-2 bg-green-500 rounded-full"></div>
@@ -72,7 +72,7 @@ export default function TimeSlotActions({ date, time }: TimeSlotActionsProps) {
         <button
           onClick={handleDelete}
           disabled={isDeleting}
-          className="p-1 text-red-600 hover:bg-red-50 rounded transition-colors disabled:opacity-50"
+          className="rounded p-1 text-red-400 transition-colors hover:bg-red-400/10 disabled:opacity-50"
           title="Remover horário"
         >
           <Trash2 className="w-4 h-4" />

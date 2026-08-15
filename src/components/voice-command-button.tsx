@@ -54,10 +54,10 @@ export default function VoiceCommandButton({
       <button
         onClick={handleClick}
         className={cn(
-          "flex items-center gap-2 px-4 py-2 rounded-md font-medium transition-all border",
+          "flex items-center gap-2 rounded-full border px-4 py-2 font-medium transition-all",
           isListening
             ? "bg-red-500 text-white border-red-500 hover:bg-red-600 animate-pulse"
-            : "hover:bg-gray-100 text-gray-700 hover:text-gray-900 border-gray-300 hover:border-gray-400",
+            : "rounded-full border-white/15 text-zinc-300 hover:border-white/30 hover:bg-white/5 hover:text-zinc-100",
           className
         )}
         title={isListening ? "Parar de ouvir" : "Comando de voz"}

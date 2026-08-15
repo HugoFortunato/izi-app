@@ -26,15 +26,13 @@ export default async function ConfirmationPage({
     .single();
 
   return (
-    <div className="flex w-screen min-h-screen items-center justify-center px-4 py-8">
-      <ScheduleConfirmation
-        professionalId={id}
-        professionalData={data}
-        appointmentId={appointmentId ?? ""}
-        date={date ?? ""}
-        time={time ?? ""}
-        weekday={weekday ?? ""}
-      />
-    </div>
+    <ScheduleConfirmation
+      professionalId={id}
+      professionalData={data}
+      appointmentId={appointmentId ?? ""}
+      date={date ?? ""}
+      time={time ?? ""}
+      weekday={weekday ?? ""}
+    />
   );
 }

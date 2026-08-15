@@ -125,7 +125,7 @@ function PopoverContent({
       ref={contentRef}
       style={{ marginTop: sideOffset }}
       className={cn(
-        "absolute z-50 w-auto rounded-md border border-gray-200 bg-white p-4 shadow-md",
+        "absolute z-50 w-auto rounded-xl border border-white/10 bg-[#09090b] p-4 text-zinc-100 shadow-md",
         "animate-in fade-in-0 zoom-in-95",
         alignClass,
         className

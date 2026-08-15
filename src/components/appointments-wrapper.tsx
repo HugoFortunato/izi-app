@@ -17,13 +17,16 @@ import {
 } from "@/components/ui/popover";
 import VoiceCommandButton from "@/components/voice-command-button";
 import { VoiceCommand } from "@/hooks/use-voice-commands";
+import { privateCalendarClassNames } from "@/components/private/styles";
 
 export default function AppointmentsWrapper({
   onDateSelect,
   currentDate,
+  actions,
 }: {
   currentDate: string | undefined;
   onDateSelect: (date: Date | undefined) => void;
+  actions?: React.ReactNode;
 }) {
   const [order, setOrder] = useState<"asc" | "desc">("asc");
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
@@ -197,42 +200,52 @@ export default function AppointmentsWrapper({
 
   return (
     <>
-      <div className="flex justify-end gap-2 mb-6 flex-wrap">
-        <VoiceCommandButton onCommand={handleVoiceCommand} />
+      <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap gap-2">
+          <VoiceCommandButton onCommand={handleVoiceCommand} />
 
-        <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
-          <PopoverTrigger asChild>
-            <button
-              className="flex items-center gap-2 px-4 py-2 rounded-md font-medium transition-all hover:bg-gray-100 text-gray-700 hover:text-gray-900 border border-gray-300 hover:border-gray-400"
-              title="Filtrar por data"
+          <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
+            <PopoverTrigger asChild>
+              <button
+                className="flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 font-medium text-zinc-300 transition-all hover:border-white/30 hover:bg-white/5 hover:text-zinc-100"
+                title="Filtrar por data"
+              >
+                <CalendarIcon className="w-5 h-5" />
+                {isValidDate(selectedDate) ? (
+                  <span className="text-sm">
+                    {format(selectedDate!, "dd/MM/yyyy", { locale: ptBR })}
+                  </span>
+                ) : null}
+              </button>
+            </PopoverTrigger>
+            <PopoverContent
+              className="w-auto border-white/10 bg-[#09090b] p-0"
+              align="end"
             >
-              <CalendarIcon className="w-5 h-5" />
-              {isValidDate(selectedDate) ? (
-                <span className="text-sm">
-                  {format(selectedDate!, "dd/MM/yyyy", { locale: ptBR })}
-                </span>
-              ) : null}
-            </button>
-          </PopoverTrigger>
-          <PopoverContent className="w-auto p-0 bg-white" align="end">
-            <Calendar
-              fromDate={new Date()}
-              selected={selectedDate}
-              onSelect={handleDateSelect}
-              initialFocus
-            />
-          </PopoverContent>
-        </Popover>
+              <Calendar
+                fromDate={new Date()}
+                selected={selectedDate}
+                onSelect={handleDateSelect}
+                initialFocus
+                className="text-zinc-100"
+                classNames={privateCalendarClassNames}
+              />
+            </PopoverContent>
+          </Popover>
 
-        <button
-          onClick={toggleOrder}
-          className="flex items-center gap-2 px-4 py-2 rounded-md font-medium transition-all hover:bg-gray-100 text-gray-700 hover:text-gray-900 border border-gray-300 hover:border-gray-400"
-          title={
-            order === "asc" ? "Mais antigos primeiro" : "Mais recentes primeiro"
-          }
-        >
-          <ArrowUpDown className="w-5 h-5" />
-        </button>
+          <button
+            onClick={toggleOrder}
+            className="flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 font-medium text-zinc-300 transition-all hover:border-white/30 hover:bg-white/5 hover:text-zinc-100"
+            title={
+              order === "asc"
+                ? "Mais antigos primeiro"
+                : "Mais recentes primeiro"
+            }
+          >
+            <ArrowUpDown className="h-5 w-5" />
+          </button>
+        </div>
+        {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
       </div>
 
       <AppointmentsCard

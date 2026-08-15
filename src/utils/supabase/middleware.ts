@@ -40,15 +40,15 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (
-    !user &&
-    !request.nextUrl.pathname.startsWith("/signin") &&
-    !request.nextUrl.pathname.startsWith("/signup") &&
-    !request.nextUrl.pathname.startsWith("/forgot-password") &&
-    !request.nextUrl.pathname.startsWith("/reset-password") &&
-    !request.nextUrl.pathname.startsWith("/auth") &&
-    !request.nextUrl.pathname.startsWith("/schedule")
-  ) {
+  const pathname = request.nextUrl.pathname;
+  const isProtectedPath =
+    pathname.startsWith("/dashboard") ||
+    pathname.startsWith("/appointments") ||
+    pathname.startsWith("/availability") ||
+    pathname.startsWith("/change-password") ||
+    pathname.startsWith("/settings");
+
+  if (!user && isProtectedPath) {
     const url = request.nextUrl.clone();
 
     url.pathname = "/signin";

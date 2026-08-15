@@ -17,6 +17,17 @@ export async function logout() {
 
   cookieStore.delete("activity-token");
 
+  const allCookies = cookieStore.getAll();
+  allCookies.forEach(({ name }) => {
+    if (
+      name.startsWith("sb-") ||
+      name.includes("supabase") ||
+      name === "activity-token"
+    ) {
+      cookieStore.delete(name);
+    }
+  });
+
   // Revalidar e redirecionar
   revalidatePath("/", "layout");
   redirect("/signin");

@@ -1,11 +1,10 @@
 import { Header } from "@/components/header";
 import { createClient } from "@/utils/supabase/server";
 
-export default async function RootLayout({
+export default async function PrivateLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
-  params: Promise<{ locale: string }>;
 }>) {
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
@@ -13,9 +12,9 @@ export default async function RootLayout({
   const user = data?.user;
 
   return (
-    <>
+    <div className="min-h-screen bg-[#09090b] font-sans text-zinc-100 antialiased [color-scheme:dark]">
       <Header userAvatar={user?.user_metadata.username} />
       {children}
-    </>
+    </div>
   );
 }

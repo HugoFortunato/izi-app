@@ -15,14 +15,14 @@ import {
   doSchedule,
   doReschedule,
 } from "@/app/(schedule)/schedule/[id]/action";
-
+import { cn } from "@/lib/utils";
+import AuthShell from "@/components/auth/auth-shell";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "./ui/select";
+  authErrorClass,
+  authInputClass,
+  authLabelClass,
+  authPrimaryButtonClass,
+} from "@/components/auth/styles";
 
 type Weekday =
   | "monday"
@@ -221,7 +221,6 @@ export default function ScheduleForm({
         duration: 5000,
       });
 
-      // Abre o WhatsApp em nova aba e leva o cliente para a tela de confirmação
       if (state?.whatsappUrl) {
         window.open(state.whatsappUrl, "_blank");
       }
@@ -257,46 +256,104 @@ export default function ScheduleForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state?.success]);
 
+  const availableDates = Object.keys(
+    professionalData?.available_days ?? {}
+  ).filter((day) => isFutureOrTodayDate(day));
+
+  const availableTimes = (
+    professionalData?.available_days?.[form.selectedWeekday as Weekday] || []
+  )
+    .filter((time) => !occupiedTimes.includes(time))
+    .filter((time) => !isTimeInPast(time, form.selectedDate))
+    .sort((a, b) => a.localeCompare(b));
+
+  const chipClass = (selected: boolean) =>
+    cn(
+      "rounded-full border text-sm shadow-none",
+      selected
+        ? "border-zinc-100 bg-zinc-100 text-zinc-950 hover:bg-white"
+        : "border-white/15 bg-white/[0.04] text-zinc-200 hover:bg-white/10 hover:text-zinc-100"
+    );
+
+  const professionalName = professionalData?.name || "o profissional";
+
   return (
-    <form action={formAction} className="w-full max-w-md mx-auto p-4 space-y-4">
-      <h1 className="text-xl font-bold">
-        {isReschedule ? "Reagendar" : "Agendamento"} com{" "}
-        {professionalData?.name || "..."}
-      </h1>
-
-      <input type="hidden" name="professional_id" value={professionalId} />
-      <input type="hidden" name="date" value={form.selectedDate} />
-      <input
-        type="hidden"
-        name="client_phone"
-        value={phoneMask.getUnmaskedValue()}
-      />
-
-      {isReschedule && (
-        <div className="space-y-2">
-          <Label htmlFor="appointment_id">ID do agendamento</Label>
-          <Input
-            id="appointment_id"
-            name="appointment_id"
-            type="text"
-            value={form.appointmentId}
-            onChange={(e) => handleChange("appointmentId", e.target.value)}
-            placeholder="ID enviado pelo WhatsApp"
-          />
+    <AuthShell
+      kicker={isReschedule ? "agenda · reagendar" : "agenda · agendar"}
+      title={isReschedule ? "Novo horário." : "Escolha seu horário."}
+      description={
+        isReschedule
+          ? `Escolha o novo dia e horário com ${professionalName}.`
+          : `Agendamento com ${professionalName}. Selecione o dia, o horário e deixe seu contato.`
+      }
+      align="start"
+      wide
+    >
+      <form action={formAction} className="space-y-6">
+        <div className="lg:hidden">
+          <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-zinc-500">
+            {isReschedule ? "agenda · reagendar" : "agenda · agendar"}
+          </p>
+          <h2 className="mt-3 text-3xl font-medium tracking-tight text-zinc-100">
+            {isReschedule ? "Reagendar" : "Agendar"} com {professionalName}
+          </h2>
+          <p className="mt-2 text-zinc-400">
+            {isReschedule
+              ? "Escolha o novo dia e horário."
+              : "Escolha o dia, o horário e deixe seu contato."}
+          </p>
         </div>
-      )}
 
-      <div className="space-y-2">
-        <div className="grid grid-cols-2 gap-2">
-          {Object.keys(professionalData?.available_days ?? {})
-            .filter((day) => isFutureOrTodayDate(day))
-            .map((day) => (
+        <div className="hidden lg:block">
+          <h2 className="text-3xl font-medium tracking-tight text-zinc-100">
+            {isReschedule ? "Reagendar" : "Agendar"}
+          </h2>
+          <p className="mt-2 text-zinc-400">
+            {isReschedule
+              ? "Confirme o novo dia e o horário."
+              : "Preencha os passos abaixo para confirmar."}
+          </p>
+        </div>
+
+        <input type="hidden" name="professional_id" value={professionalId} />
+        <input type="hidden" name="date" value={form.selectedDate} />
+        <input
+          type="hidden"
+          name="client_phone"
+          value={phoneMask.getUnmaskedValue()}
+        />
+        <input type="hidden" name="time" value={form.selectedTime} />
+
+        {isReschedule && (
+          <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+            <Label htmlFor="appointment_id" className={authLabelClass}>
+              ID do agendamento
+            </Label>
+            <Input
+              id="appointment_id"
+              name="appointment_id"
+              type="text"
+              value={form.appointmentId}
+              onChange={(e) => handleChange("appointmentId", e.target.value)}
+              placeholder="ID enviado pelo WhatsApp"
+              className={authInputClass}
+            />
+          </section>
+        )}
+
+        <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-zinc-500">
+            01 · dia
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {availableDates.map((day) => (
               <Button
                 id="date"
                 name="date"
                 key={day}
                 type="button"
-                variant={form.selectedWeekday === day ? "default" : "outline"}
+                size="sm"
+                className={chipClass(form.selectedWeekday === day)}
                 onClick={() => {
                   const formattedDate = `${new Date().getFullYear()}-${day.split("/")[1].padStart(2, "0")}-${day.split("/")[0].padStart(2, "0")}`;
                   setForm((prev) => ({
@@ -308,113 +365,115 @@ export default function ScheduleForm({
                   fetchOccupiedTimes(formattedDate);
                 }}
               >
-                {day.charAt(0).toUpperCase() + day.slice(1)} -{" "}
-                {getDateLabels(day)}
+                {day} · {getDateLabels(day)}
               </Button>
             ))}
-        </div>
-      </div>
+          </div>
+        </section>
 
-      {form.selectedWeekday && (
-        <div className="space-y-2">
-          <Label htmlFor="time">Horário</Label>
-          <Select
-            name="time"
-            value={form.selectedTime}
-            onValueChange={(value) => handleChange("selectedTime", value)}
-          >
-            <SelectTrigger className="w-full">
-              <SelectValue placeholder="Selecione um horário..." />
-            </SelectTrigger>
-            <SelectContent>
-              {(
-                professionalData?.available_days?.[
-                  form.selectedWeekday as Weekday
-                ] || []
-              )
-                .filter((time) => !occupiedTimes.includes(time))
-                .filter((time) => !isTimeInPast(time, form.selectedDate))
-                .sort((a, b) => a.localeCompare(b))
-                .map((time) => (
-                  <SelectItem key={time} value={time}>
-                    {time}
-                  </SelectItem>
-                ))}
-            </SelectContent>
-          </Select>
-          {(
-            professionalData?.available_days?.[
-              form.selectedWeekday as Weekday
-            ] || []
-          )
-            .filter((time) => !occupiedTimes.includes(time))
-            .filter((time) => !isTimeInPast(time, form.selectedDate)).length ===
-            0 && (
-            <p className="text-sm text-red-500 mt-2">
-              {occupiedTimes.length > 0
-                ? "Data indisponível. Por favor, escolha outra data."
-                : "Não há horários disponíveis para esta data."}
+        {form.selectedWeekday && (
+          <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+            <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-zinc-500">
+              02 · horário
             </p>
-          )}
-        </div>
-      )}
+            {availableTimes.length === 0 ? (
+              <p className="mt-4 text-sm text-red-300">
+                {occupiedTimes.length > 0
+                  ? "Data indisponível. Por favor, escolha outra data."
+                  : "Não há horários disponíveis para esta data."}
+              </p>
+            ) : (
+              <div className="mt-4 flex flex-wrap gap-2">
+                {availableTimes.map((time) => (
+                  <Button
+                    key={time}
+                    type="button"
+                    size="sm"
+                    className={chipClass(form.selectedTime === time)}
+                    onClick={() => handleChange("selectedTime", time)}
+                  >
+                    {time}
+                  </Button>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
 
-      {!isReschedule && (
-        <>
-          <div className="space-y-2">
-            <Label htmlFor="client_name">Seu nome</Label>
-            <Input
-              id="client_name"
-              name="client_name"
-              type="text"
-              value={form.clientName}
-              onChange={(e) => handleChange("clientName", e.target.value)}
-            />
+        {!isReschedule && (
+          <section className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+            <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-zinc-500">
+              03 · seus dados
+            </p>
+            <div>
+              <Label htmlFor="client_name" className={authLabelClass}>
+                Seu nome
+              </Label>
+              <Input
+                id="client_name"
+                name="client_name"
+                type="text"
+                value={form.clientName}
+                onChange={(e) => handleChange("clientName", e.target.value)}
+                className={authInputClass}
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="client_phone" className={authLabelClass}>
+                Telefone
+              </Label>
+              <Input
+                id="client_phone"
+                type="text"
+                value={form.clientPhone}
+                onChange={(e) => handlePhoneChange(e.target.value)}
+                placeholder="(11) 99999-9999"
+                maxLength={15}
+                className={authInputClass}
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="reason" className={authLabelClass}>
+                Motivo
+              </Label>
+              <Input
+                id="reason"
+                name="reason"
+                type="text"
+                value={form.reason}
+                onChange={(e) => handleChange("reason", e.target.value)}
+                placeholder="Ex: barba e cabelo"
+                className={authInputClass}
+              />
+            </div>
+          </section>
+        )}
+
+        <Button
+          disabled={
+            isPending ||
+            (isReschedule
+              ? !form.appointmentId || !form.selectedTime
+              : !form.clientPhone ||
+                !form.reason ||
+                !form.selectedTime ||
+                !form.selectedDate)
+          }
+          type="submit"
+          className={authPrimaryButtonClass}
+        >
+          {isPending && <Loader className="animate-spin" />}
+          {isReschedule ? "Confirmar reagendamento" : "Confirmar agendamento"}
+        </Button>
+
+        {state?.error && (
+          <div className={authErrorClass}>
+            <p>{state.error}</p>
           </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="client_phone">Telefone</Label>
-            <Input
-              id="client_phone"
-              type="text"
-              value={form.clientPhone}
-              onChange={(e) => handlePhoneChange(e.target.value)}
-              placeholder="(11) 99999-9999"
-              maxLength={15}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="reason">Motivo</Label>
-            <Input
-              id="reason"
-              name="reason"
-              type="text"
-              value={form.reason}
-              onChange={(e) => handleChange("reason", e.target.value)}
-              placeholder="Ex: barba e cabelo"
-            />
-          </div>
-        </>
-      )}
-
-      <Button
-        disabled={
-          isPending ||
-          (isReschedule
-            ? !form.appointmentId || !form.selectedTime
-            : !form.clientPhone || !form.reason)
-        }
-        type="submit"
-        className="w-full"
-      >
-        {isPending && <Loader className="animate-spin" />}
-        {isReschedule ? "Confirmar reagendamento" : "Confirmar agendamento"}
-      </Button>
-
-      {state?.error && (
-        <p className="text-red-500 text-sm mt-2">{state.error}</p>
-      )}
-    </form>
+        )}
+      </form>
+    </AuthShell>
   );
 }

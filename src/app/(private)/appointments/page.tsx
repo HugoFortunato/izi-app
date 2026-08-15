@@ -27,11 +27,9 @@ export default async function Appointments() {
     .eq("professional_id", userInfo?.id);
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <AppointmentsContent
-        appointments={appointments as []}
-        deleteAllAppointments={deleteAllAppointments}
-      />
-    </div>
+    <AppointmentsContent
+      appointments={appointments as []}
+      deleteAllAppointments={deleteAllAppointments}
+    />
   );
 }

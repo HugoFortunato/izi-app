@@ -1,11 +1,19 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { format, parseISO } from "date-fns";
 
 import { createClient } from "@/utils/supabase/server";
 import ScheduleLink from "@/components/schedule-link";
-import MySchedulesCard from "@/components/my-schedules-card";
 import SettingsCard from "@/components/settings-card";
 import EditScheduleDialog from "@/components/edit-schedule-dialog";
+import DashboardShortcuts from "@/components/dashboard-shortcuts";
+import {
+  privateCardClass,
+  privateKickerClass,
+  privateMutedClass,
+  privateTitleClass,
+} from "@/components/private/styles";
+import { cn } from "@/lib/utils";
 
 export default async function Dashboard() {
   const supabase = await createClient();
@@ -58,65 +66,80 @@ export default async function Dashboard() {
     hasAvailableDays = Object.keys(availableDaysObj).length > 0;
   }
 
+  const daysCount = Object.keys(availableDaysObj).length;
+  const slotsCount = Object.values(availableDaysObj).flat().length;
+  const next = appointments?.[0];
+
   return (
-    <div className="bg-gray-50">
-      <div className="max-w-7xl mx-auto px-4 py-8">
-        <div className="mb-8">
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">
-            Olá, {userName}!
-          </h1>
-          <p className="text-gray-600">
-            Gerencie seus agendamentos e compartilhe sua agenda
-          </p>
+    <div>
+      <div className="mx-auto max-w-6xl px-4 py-10">
+        <div className="mb-10 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <p className={privateKickerClass}>~/painel#</p>
+            <h1 className={cn(privateTitleClass, "mt-3")}>Olá, {userName}</h1>
+            <p className={cn(privateMutedClass, "mt-2")}>
+              O essencial da agenda, num só lugar.
+            </p>
+          </div>
         </div>
 
         {!professional || !hasAvailableDays ? (
           <SettingsCard />
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div>
-              <ScheduleLink activityToken={userId || ""} />
-            </div>
-
-            <div>
-              <MySchedulesCard />
-            </div>
-
-            <div className="md:col-span-2">
-              <EditScheduleDialog
-                availableDays={professional?.available_days}
-              />
-            </div>
-          </div>
-        )}
-
-        {data.user && hasAvailableDays && (
-          <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200">
-              <h3 className="text-sm font-medium text-gray-500">
-                Link compartilhado
-              </h3>
-              <p className="text-2xl font-bold text-green-600 mt-2">Ativo</p>
-            </div>
-
-            <div className="w-full bg-white rounded-lg p-6 shadow-sm border border-gray-200">
-              <h3 className="whitespace-nowrap text-sm font-medium text-gray-500">
-                Próximo horário
-              </h3>
-
-              <p className="text-2xl font-bold text-purple-600 mt-2">
-                {appointments &&
-                appointments.length > 0 &&
-                appointments[0]?.date ? (
-                  <>
-                    {format(parseISO(appointments[0].date), "dd/MM/yyyy")}{" "}
-                    {" - "}
-                    {appointments[0].time} - {appointments[0].client_name}
-                  </>
-                ) : (
-                  "Nenhum agendamento"
-                )}
+          <div className="space-y-6">
+            <Link
+              href="/appointments"
+              className={cn(
+                privateCardClass,
+                "block p-6 transition-colors hover:border-white/20 sm:p-8"
+              )}
+            >
+              <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-zinc-500">
+                agora
               </p>
+              {next?.date ? (
+                <>
+                  <p className="mt-3 font-mono text-4xl tracking-tight text-zinc-100 sm:text-5xl">
+                    {next.time}
+                  </p>
+                  <p className="mt-2 text-zinc-400">
+                    {format(parseISO(next.date), "dd/MM/yyyy")} ·{" "}
+                    {next.client_name}
+                    {next.reason ? ` · ${next.reason}` : ""}
+                  </p>
+                  <p className="mt-6 font-mono text-xs text-zinc-500">
+                    ver agendamentos →
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="mt-3 text-3xl font-medium tracking-tight text-zinc-100">
+                    Nenhum horário à frente
+                  </p>
+                  <p className="mt-2 text-zinc-400">
+                    Quando alguém marcar, o próximo compromisso aparece aqui.
+                  </p>
+                  <p className="mt-6 font-mono text-xs text-zinc-500">
+                    ver agendamentos →
+                  </p>
+                </>
+              )}
+            </Link>
+
+            <ScheduleLink activityToken={userId || ""} />
+
+            <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-3">
+              <div className="lg:col-span-2">
+                <DashboardShortcuts
+                  daysCount={daysCount}
+                  slotsCount={slotsCount}
+                />
+              </div>
+              <div className="h-full">
+                <EditScheduleDialog
+                  availableDays={professional?.available_days}
+                />
+              </div>
             </div>
           </div>
         )}

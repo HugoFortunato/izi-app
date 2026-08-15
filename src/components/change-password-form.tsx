@@ -9,6 +9,13 @@ import {
 } from "@/app/(private)/change-password/actions";
 import { useActionState } from "react";
 import { AlertCircle, CheckCircle } from "lucide-react";
+import {
+  authErrorClass,
+  authInputClass,
+  authLabelClass,
+  authPrimaryButtonClass,
+  authSuccessClass,
+} from "@/components/auth/styles";
 
 const initialState: ChangePasswordState = {
   success: false,
@@ -23,26 +30,30 @@ export default function ChangePasswordForm() {
   return (
     <form action={formAction} className="space-y-4">
       <div>
-        <Label htmlFor="currentPassword">Senha atual</Label>
+        <Label htmlFor="currentPassword" className={authLabelClass}>
+          Senha atual
+        </Label>
         <Input
           id="currentPassword"
           name="currentPassword"
           type="password"
           required
-          className="mt-1"
+          className={authInputClass}
           placeholder="Digite sua senha atual"
           disabled={isPending}
         />
       </div>
 
       <div>
-        <Label htmlFor="newPassword">Nova senha</Label>
+        <Label htmlFor="newPassword" className={authLabelClass}>
+          Nova senha
+        </Label>
         <Input
           id="newPassword"
           name="newPassword"
           type="password"
           required
-          className="mt-1"
+          className={authInputClass}
           placeholder="Digite sua nova senha"
           minLength={6}
           disabled={isPending}
@@ -50,13 +61,15 @@ export default function ChangePasswordForm() {
       </div>
 
       <div>
-        <Label htmlFor="confirmPassword">Confirmar nova senha</Label>
+        <Label htmlFor="confirmPassword" className={authLabelClass}>
+          Confirmar nova senha
+        </Label>
         <Input
           id="confirmPassword"
           name="confirmPassword"
           type="password"
           required
-          className="mt-1"
+          className={authInputClass}
           placeholder="Confirme sua nova senha"
           minLength={6}
           disabled={isPending}
@@ -64,20 +77,24 @@ export default function ChangePasswordForm() {
       </div>
 
       {state.error && (
-        <div className="flex items-center gap-2 text-sm text-red-600 bg-red-50 p-3 rounded-md">
-          <AlertCircle className="w-4 h-4" />
+        <div className={authErrorClass}>
+          <AlertCircle className="h-4 w-4" />
           <span>{state.error}</span>
         </div>
       )}
 
       {state.success && state.message && (
-        <div className="flex items-center gap-2 text-sm text-green-600 bg-green-50 p-3 rounded-md">
-          <CheckCircle className="w-4 h-4" />
+        <div className={authSuccessClass}>
+          <CheckCircle className="h-4 w-4" />
           <span>{state.message}</span>
         </div>
       )}
 
-      <Button type="submit" className="w-full" disabled={isPending}>
+      <Button
+        type="submit"
+        className={authPrimaryButtonClass}
+        disabled={isPending}
+      >
         {isPending ? "Alterando..." : "Alterar senha"}
       </Button>
     </form>

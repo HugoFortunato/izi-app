@@ -170,10 +170,10 @@ const AppointmentsCard = forwardRef<
     return (
       <div className="space-y-4">
         <div className="animate-pulse flex flex-col gap-4">
-          <div className="h-20 bg-gray-200 rounded-lg"></div>
-          <div className="h-20 bg-gray-200 rounded-lg"></div>
-          <div className="h-20 bg-gray-200 rounded-lg"></div>
-          <div className="h-20 bg-gray-200 rounded-lg"></div>
+          <div className="h-20 rounded-lg bg-white/10"></div>
+          <div className="h-20 rounded-lg bg-white/10"></div>
+          <div className="h-20 rounded-lg bg-white/10"></div>
+          <div className="h-20 rounded-lg bg-white/10"></div>
         </div>
       </div>
     );
@@ -182,7 +182,7 @@ const AppointmentsCard = forwardRef<
   if (appointments?.length === 0) {
     return (
       <div className="text-center py-12">
-        <h3 className="text-lg font-medium text-gray-900 mb-2">
+        <h3 className="mb-2 text-lg tracking-tight text-zinc-100">
           Nenhum agendamento encontrado
         </h3>
       </div>
@@ -199,27 +199,27 @@ const AppointmentsCard = forwardRef<
         .map((appointment) => (
           <Card
             key={appointment.id}
-            className={`w-full bg-white shadow-sm border border-gray-200 hover:shadow-md transition-shadow`}
+            className={`w-full rounded-2xl border border-white/10 bg-white/[0.03] shadow-none transition-colors hover:border-white/20`}
           >
             <CardContent className="p-4 sm:p-6">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div className="flex-1">
                   <div className="flex flex-wrap items-center gap-2 sm:gap-4 mb-3">
-                    <h3 className="font-semibold text-base sm:text-lg text-gray-900">
+                    <h3 className="text-base font-medium tracking-tight text-zinc-100 sm:text-lg">
                       {appointment.client_name}
                     </h3>
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                    <span className="inline-flex items-center rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2.5 py-0.5 font-mono text-xs text-emerald-200">
                       Agendado
                     </span>
                     <div className="ml-auto sm:hidden">
                       <Trash2
-                        className="w-5 h-5 text-red-500 cursor-pointer hover:text-red-700"
+                        className="h-5 w-5 cursor-pointer text-red-400 hover:text-red-300"
                         onClick={() => deleteAppointment(appointment.id)}
                       />
                     </div>
                   </div>
 
-                  <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:gap-6 text-sm text-gray-600">
+                  <div className="flex flex-col gap-3 text-sm text-zinc-400 sm:flex-row sm:flex-wrap sm:gap-6">
                     <div className="flex items-center gap-2">
                       <svg
                         className="w-4 h-4 flex-shrink-0"
@@ -275,7 +275,7 @@ const AppointmentsCard = forwardRef<
                             d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"
                           />
                         </svg>
-                        <span className="text-sm font-medium text-gray-700 truncate">
+                        <span className="truncate text-sm font-medium text-zinc-300">
                           {appointment.reason}
                         </span>
                       </div>
@@ -306,7 +306,7 @@ const AppointmentsCard = forwardRef<
 
                 <div className="hidden sm:block">
                   <Trash2
-                    className="w-5 h-5 text-red-500 cursor-pointer hover:text-red-700 flex-shrink-0"
+                    className="h-5 w-5 flex-shrink-0 cursor-pointer text-red-400 hover:text-red-300"
                     onClick={() => deleteAppointment(appointment.id)}
                   />
                 </div>

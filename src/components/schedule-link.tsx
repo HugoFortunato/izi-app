@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
-import { Card, CardContent } from "./ui/card";
 import { Button } from "./ui/button";
+import { privateCardClass } from "@/components/private/styles";
+import { cn } from "@/lib/utils";
 
 interface ScheduleLinkProps {
   activityToken: string;
@@ -10,56 +11,43 @@ interface ScheduleLinkProps {
 
 export default function ScheduleLink({ activityToken }: ScheduleLinkProps) {
   const [isCopied, setIsCopied] = useState(false);
+  const url = `https://easy-schedule-beta.vercel.app/schedule/${activityToken}`;
+
   const copyToClipboard = () => {
     setIsCopied(true);
-
-    navigator.clipboard.writeText(
-      `https://easy-schedule-beta.vercel.app/schedule/${activityToken}`
-    );
+    navigator.clipboard.writeText(url);
   };
 
   return (
-    <Card className="w-full bg-white shadow-sm border border-gray-200">
-      <CardContent className="p-6">
-        <div className="space-y-4">
-          <div>
-            <h2 className="text-lg font-semibold text-gray-900 mb-2">
-              Link de Agendamento
-            </h2>
-            <p className="text-sm text-gray-600">
-              Compartilhe este link para que seus clientes possam agendar
-              horários.
-            </p>
-          </div>
-
-          <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
-            <div className="flex items-center justify-between gap-3">
-              <code className="truncate max-w-[200px] md:max-w-full text-sm text-gray-700 break-all font-mono">
-                {`https://easy-schedule-beta.vercel.app/schedule/${activityToken}`}
-              </code>
-              <Button
-                onClick={copyToClipboard}
-                className="cursor-pointer bg-gray-900 text-white px-3 py-2 rounded-md text-sm font-medium hover:bg-gray-800 transition-colors flex-shrink-0 flex items-center gap-2"
-              >
-                <svg
-                  className="w-4 h-4"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
-                  />
-                </svg>
-                {isCopied ? "Copiado" : "Copiar"}
-              </Button>
-            </div>
-          </div>
+    <section className={cn(privateCardClass, "p-6 sm:p-8")}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-zinc-500">
+            compartilhe
+          </p>
+          <h2 className="mt-2 text-xl tracking-tight text-zinc-100">
+            Seu link de agenda
+          </h2>
+          <p className="mt-1 max-w-lg text-sm text-zinc-400">
+            Envie para o cliente. Ele escolhe o horário sem criar conta.
+          </p>
         </div>
-      </CardContent>
-    </Card>
+        <span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 font-mono text-[11px] uppercase tracking-[0.18em] text-emerald-200">
+          ativo
+        </span>
+      </div>
+
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+        <code className="min-w-0 flex-1 truncate rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 font-mono text-sm text-zinc-300">
+          {url}
+        </code>
+        <Button
+          onClick={copyToClipboard}
+          className="h-11 shrink-0 rounded-full bg-zinc-100 px-5 text-sm font-medium text-zinc-950 hover:bg-white"
+        >
+          {isCopied ? "Copiado" : "Copiar link"}
+        </Button>
+      </div>
+    </section>
   );
 }

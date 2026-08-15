@@ -114,10 +114,10 @@ export default function EditAppointmentCard({
       {isEditing ? (
         <div className="flex items-center gap-2">
           <Select value={editedTime} onValueChange={setEditedTime}>
-            <SelectTrigger className="w-32">
+            <SelectTrigger className="w-32 border-white/10 bg-white/[0.04] text-zinc-100">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="border-white/10 bg-[#09090b] text-zinc-100">
               {TIMES.map((time) => (
                 <SelectItem key={time} value={time}>
                   {time}
@@ -130,39 +130,39 @@ export default function EditAppointmentCard({
             size="sm"
             onClick={handleSave}
             disabled={isLoading}
-            className="bg-green-600 hover:bg-green-700"
+            className="h-8 w-8 rounded-full border border-emerald-400/20 bg-emerald-400/10 p-0 text-emerald-200 shadow-none hover:bg-emerald-400/20"
           >
-            <Save className="w-4 h-4" />
+            <Save className="h-4 w-4" />
           </Button>
 
           <Button
             size="sm"
-            variant="outline"
             onClick={handleCancel}
             disabled={isLoading}
+            className="h-8 w-8 rounded-full border border-white/15 bg-white/[0.04] p-0 text-zinc-300 shadow-none hover:bg-white/10 hover:text-zinc-100"
           >
-            <X className="w-4 h-4" />
+            <X className="h-4 w-4" />
           </Button>
 
           {editedTime !== appointment.time && (
             <Button
               size="sm"
               onClick={handleWhatsAppClick}
-              className="bg-green-500 hover:bg-green-600"
+              className="h-8 w-8 rounded-full border border-emerald-400/20 bg-emerald-400/10 p-0 text-emerald-200 shadow-none hover:bg-emerald-400/20"
               title="Avisar cliente pelo WhatsApp"
             >
-              <MessageCircle className="w-4 h-4" />
+              <MessageCircle className="h-4 w-4" />
             </Button>
           )}
         </div>
       ) : (
         <div className="flex items-center gap-2">
-          <span className="text-sm text-gray-600">{appointment.time}</span>
+          <span className="text-sm text-zinc-300">{appointment.time}</span>
           <Button
             size="sm"
             variant="outline"
             onClick={() => setIsEditing(true)}
-            className="p-1 h-6 w-6"
+            className="h-6 w-6 border-white/15 bg-white/[0.04] p-1 text-zinc-300 shadow-none hover:bg-white/10"
           >
             <Edit className="w-3 h-3" />
           </Button>

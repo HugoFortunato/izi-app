@@ -52,13 +52,13 @@ export default function AvailabilityContent({
     return (
       <div className="text-center py-12">
         <div className="max-w-md mx-auto">
-          <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-            <Clock className="w-8 h-8 text-gray-400" />
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full border border-white/10 bg-white/5">
+            <Clock className="h-8 w-8 text-zinc-500" />
           </div>
-          <h3 className="text-lg font-medium text-gray-900 mb-2">
+          <h3 className="mb-2 text-lg tracking-tight text-zinc-100">
             Nenhum horário configurado
           </h3>
-          <p className="text-gray-500">
+          <p className="text-zinc-500">
             Configure sua disponibilidade nas configurações para começar a
             receber agendamentos.
           </p>
@@ -75,19 +75,19 @@ export default function AvailabilityContent({
         return (
           <div
             key={date}
-            className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hover:shadow-md transition-shadow"
+            className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 transition-colors hover:border-white/20"
           >
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-                <Clock className="w-5 h-5 text-blue-600" />
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-emerald-400/20 bg-emerald-400/10">
+                <Clock className="h-5 w-5 text-emerald-300" />
               </div>
-              <h3 className="text-lg font-semibold text-gray-900">
+              <h3 className="text-lg tracking-tight text-zinc-100">
                 {date} - {getDateLabels(date)}
               </h3>
             </div>
 
             {times.length === 0 ? (
-              <p className="text-sm text-gray-400 italic">
+              <p className="text-sm italic text-zinc-500">
                 Sem horários disponíveis
               </p>
             ) : (
@@ -98,8 +98,8 @@ export default function AvailabilityContent({
               </div>
             )}
 
-            <div className="mt-4 pt-4 border-t border-gray-200">
-              <p className="text-xs text-gray-500">
+            <div className="mt-4 border-t border-white/10 pt-4">
+              <p className="font-mono text-xs text-zinc-500">
                 {times.length} horário{times.length !== 1 ? "s" : ""} disponível
                 {times.length !== 1 ? "is" : ""}
               </p>

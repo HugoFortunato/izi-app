@@ -5,12 +5,19 @@ import { useRouter } from "next/navigation";
 import { Loader } from "lucide-react";
 import Cookies from "js-cookie";
 import { toast } from "sonner";
+import { format } from "date-fns";
 
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { createActivity } from "@/app/(settings)/settings/action";
 import { Calendar } from "./ui/calendar";
-import { format } from "date-fns";
+import { privateCalendarClassNames } from "@/components/private/styles";
+import { cn } from "@/lib/utils";
+import {
+  authErrorClass,
+  authPrimaryButtonClass,
+  authSecondaryButtonClass,
+} from "@/components/auth/styles";
 
 function getBusinessDaysUntilEndDate(endDate?: Date): Array<{
   display: string;
@@ -88,6 +95,14 @@ export type SupabaseUserResponse = {
 type DayKey = string;
 type AvailableDays = Partial<Record<DayKey, string[]>>;
 
+const chipClass = (selected: boolean) =>
+  cn(
+    "rounded-full border text-sm shadow-none",
+    selected
+      ? "border-zinc-100 bg-zinc-100 text-zinc-950 hover:bg-white"
+      : "border-white/15 bg-white/[0.04] text-zinc-200 hover:bg-white/10 hover:text-zinc-100"
+  );
+
 export default function SettingsForm({
   professionalData,
 }: {
@@ -98,8 +113,11 @@ export default function SettingsForm({
   const [error, setError] = useState<string | null>(null);
   const [availableDays, setAvailableDays] = useState<AvailableDays>({});
   const [endDate, setEndDate] = useState<Date | undefined>(undefined);
+  const [activeDay, setActiveDay] = useState<DayKey | null>(null);
 
   const AVAILABLE_DATES = getBusinessDaysUntilEndDate(endDate);
+  const selectedDayKeys = Object.keys(availableDays);
+  const currentDay = activeDay && availableDays[activeDay] ? activeDay : null;
 
   const handleEndDateSelect = (selectedDate?: Date) => {
     if (!selectedDate) {
@@ -129,6 +147,7 @@ export default function SettingsForm({
       ...prev,
       [day]: prev[day] || [],
     }));
+    setActiveDay(day);
   };
 
   const removeDay = (day: DayKey) => {
@@ -137,6 +156,7 @@ export default function SettingsForm({
       delete copy[day];
       return copy;
     });
+    setActiveDay((current) => (current === day ? null : current));
   };
 
   const toggleTime = (day: DayKey, time: string) => {
@@ -147,6 +167,25 @@ export default function SettingsForm({
         : [...times, time];
       return { ...prev, [day]: updated };
     });
+  };
+
+  const replicateTimes = () => {
+    if (!currentDay) return;
+    const times = availableDays[currentDay] || [];
+    if (times.length === 0) {
+      toast.error("Escolha horários neste dia antes de replicar");
+      return;
+    }
+
+    setAvailableDays((prev) => {
+      const next = { ...prev };
+      Object.keys(next).forEach((day) => {
+        next[day] = [...times];
+      });
+      return next;
+    });
+
+    toast.success("Horários aplicados aos dias selecionados");
   };
 
   const handleSubmit = async () => {
@@ -178,109 +217,180 @@ export default function SettingsForm({
   };
 
   return (
-    <div className="flex h-dvh max-h-dvh w-full max-w-md mx-auto flex-col bg-gray-50">
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-6">
-        <div className="flex flex-col items-center space-y-6 pb-4">
-          <h1 className="text-2xl md:text-4xl font-bold text-center">
-            Crie sua disponibilidade semanal
-          </h1>
+    <div className="mx-auto max-w-6xl px-4 py-10 pb-28">
+      <div className="mb-8">
+        <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-zinc-500">
+          ~/setup#
+        </p>
+        <h1 className="mt-3 text-3xl font-medium tracking-tight text-zinc-100">
+          Monte sua disponibilidade
+        </h1>
+        <p className="mt-2 max-w-xl text-zinc-400">
+          Escolha até quando a agenda vale, marque os dias e os horários. O
+          cliente só vê o que você liberar.
+        </p>
+      </div>
 
-          <div
-            className={`flex w-full flex-col items-center justify-center transition-all duration-500 ease-out ${
-              endDate
-                ? "max-h-0 overflow-hidden opacity-0 -translate-y-2"
-                : "max-h-[420px] overflow-hidden opacity-100 translate-y-0"
-            }`}
-          >
-            <Label>Selecione o último dia da sua agenda</Label>
-            <Calendar fromDate={new Date()} onDayClick={handleEndDateSelect} />
+      <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
+        <section className="h-fit rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-zinc-500">
+            01 · até quando
+          </p>
+          <Label className="mt-3 block text-zinc-300">
+            Último dia da agenda
+          </Label>
+          <div className="mt-3 flex justify-center">
+            <Calendar
+              fromDate={new Date()}
+              selected={endDate}
+              onSelect={handleEndDateSelect}
+              className="text-zinc-100"
+              classNames={privateCalendarClassNames}
+            />
           </div>
+          {endDate && (
+            <button
+              type="button"
+              onClick={() => {
+                setEndDate(undefined);
+                setAvailableDays({});
+                setActiveDay(null);
+              }}
+              className="mt-3 font-mono text-xs text-zinc-500 hover:text-zinc-200"
+            >
+              Trocar data final
+            </button>
+          )}
+        </section>
 
-          <div
-            className={`w-full transition-all duration-500 ease-out ${
-              endDate
-                ? "max-h-none opacity-100 translate-y-0"
-                : "max-h-0 overflow-hidden opacity-0 translate-y-2"
-            }`}
-          >
-            {endDate && (
-              <>
-                <p className="text-xs text-muted-foreground mb-3">
-                  Último dia da agenda: {format(endDate, "dd/MM/yyyy")}
+        <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-6">
+          {!endDate ? (
+            <p className="text-sm text-zinc-500">
+              Selecione o último dia no calendário para liberar os dias e
+              horários.
+            </p>
+          ) : (
+            <div className="space-y-8">
+              <div>
+                <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-zinc-500">
+                  02 · dias
                 </p>
-                <div className="flex w-full flex-col items-center gap-10">
-                  <div className="mt-4 w-full space-y-2">
-                    <Label>Dias disponíveis</Label>
-                    <div className="grid w-full grid-cols-2 gap-2">
-                      {AVAILABLE_DATES.map((dayObj) => {
-                        const selected = dayObj.value in availableDays;
-                        return (
-                          <Button
-                            key={dayObj.value}
-                            type="button"
-                            variant={selected ? "default" : "outline"}
-                            onClick={() =>
-                              selected
-                                ? removeDay(dayObj.value)
-                                : addDay(dayObj.value)
-                            }
-                          >
-                            {dayObj.display}
-                          </Button>
-                        );
-                      })}
-                    </div>
+                <p className="mt-2 text-sm text-zinc-400">
+                  Até {format(endDate, "dd/MM/yyyy")}. Toque nos dias em que
+                  você atende.
+                </p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {AVAILABLE_DATES.map((dayObj) => {
+                    const selected = dayObj.value in availableDays;
+                    return (
+                      <Button
+                        key={dayObj.value}
+                        type="button"
+                        size="sm"
+                        className={chipClass(selected)}
+                        onClick={() =>
+                          selected
+                            ? removeDay(dayObj.value)
+                            : addDay(dayObj.value)
+                        }
+                      >
+                        {dayObj.display}
+                      </Button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {selectedDayKeys.length > 0 && (
+                <div>
+                  <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-zinc-500">
+                    03 · horários
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {selectedDayKeys.map((day) => (
+                      <Button
+                        key={day}
+                        type="button"
+                        size="sm"
+                        className={chipClass(currentDay === day)}
+                        onClick={() => setActiveDay(day)}
+                      >
+                        {day}
+                        <span className="font-mono text-[10px] opacity-60">
+                          {availableDays[day]?.length ?? 0}
+                        </span>
+                      </Button>
+                    ))}
                   </div>
 
-                  {Object.entries(availableDays).map(([day, times]) => (
-                    <div key={day} className="w-full space-y-2">
-                      <Label>Horários para {day}</Label>
-                      <div className="flex flex-wrap gap-2">
+                  {currentDay ? (
+                    <>
+                      <p className="mt-4 text-sm text-zinc-400">
+                        Horários para {currentDay}
+                      </p>
+                      <div className="mt-3 flex flex-wrap gap-2">
                         {TIMES.map((time) => {
-                          const selected = times?.includes(time);
+                          const selected =
+                            availableDays[currentDay]?.includes(time);
                           return (
                             <Button
                               key={time}
                               type="button"
                               size="sm"
-                              variant={selected ? "default" : "outline"}
-                              onClick={() => toggleTime(day, time)}
+                              className={chipClass(Boolean(selected))}
+                              onClick={() => toggleTime(currentDay, time)}
                             >
                               {time}
                             </Button>
                           );
                         })}
                       </div>
-                    </div>
-                  ))}
+                      {selectedDayKeys.length > 1 && (
+                        <Button
+                          type="button"
+                          className={cn(
+                            "mt-4 w-auto px-4",
+                            authSecondaryButtonClass
+                          )}
+                          onClick={replicateTimes}
+                        >
+                          Usar estes horários em todos os dias
+                        </Button>
+                      )}
+                    </>
+                  ) : (
+                    <p className="mt-4 text-sm text-zinc-500">
+                      Escolha um dia acima para marcar os horários.
+                    </p>
+                  )}
                 </div>
-              </>
-            )}
-          </div>
-
-          <input
-            type="hidden"
-            name="available_days"
-            value={JSON.stringify(availableDays)}
-          />
-
-          {error && (
-            <div className="text-center text-sm text-red-500">{error}</div>
+              )}
+            </div>
           )}
-        </div>
+        </section>
       </div>
 
+      <input
+        type="hidden"
+        name="available_days"
+        value={JSON.stringify(availableDays)}
+      />
+
+      {error && <div className={cn("mt-6", authErrorClass)}>{error}</div>}
+
       {endDate && (
-        <div className="shrink-0 border-t border-gray-200 bg-white px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.06)]">
-          <Button
-            type="button"
-            onClick={handleSubmit}
-            className="w-full"
-            disabled={isPending}
-          >
-            {isPending && <Loader className="mr-2 animate-spin" />}
-            Salvar disponibilidade
-          </Button>
+        <div className="fixed inset-x-0 bottom-0 border-t border-white/5 bg-[#09090b]/90 px-4 py-4 backdrop-blur-md">
+          <div className="mx-auto max-w-6xl">
+            <Button
+              type="button"
+              onClick={handleSubmit}
+              className={authPrimaryButtonClass}
+              disabled={isPending}
+            >
+              {isPending && <Loader className="mr-2 animate-spin" />}
+              Salvar disponibilidade
+            </Button>
+          </div>
         </div>
       )}
     </div>

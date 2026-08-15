@@ -1,9 +1,14 @@
 "use client";
 
 import React, { useState } from "react";
-import { CheckCircle } from "lucide-react";
+import { Check } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import AuthShell from "@/components/auth/auth-shell";
+import {
+  authPrimaryButtonClass,
+  authSecondaryButtonClass,
+} from "@/components/auth/styles";
 import ScheduleForm, { ProfessionalData } from "@/components/schedule-form";
 
 export default function ScheduleConfirmation({
@@ -22,6 +27,7 @@ export default function ScheduleConfirmation({
 }) {
   const [isRescheduling, setIsRescheduling] = useState(false);
 
+  const professionalName = professionalData?.name || "o profissional";
   const formattedDate = date
     ? date.split("-").reverse().join("/").slice(0, 5)
     : "";
@@ -38,48 +44,67 @@ export default function ScheduleConfirmation({
   }
 
   return (
-    <div className="w-full max-w-md mx-auto p-6 space-y-6 text-center">
-      <div className="flex flex-col items-center space-y-3">
-        <CheckCircle className="w-14 h-14 text-green-600" />
-        <h1 className="text-xl font-bold">Agendamento confirmado!</h1>
-        <p className="text-gray-600">
-          Seu horário com {professionalData?.name || "o profissional"} foi
-          reservado
-          {formattedDate ? ` para ${formattedDate}` : ""}
-          {time ? ` às ${time}` : ""}.
-        </p>
-      </div>
-
-      {appointmentId && (
-        <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
-          <p className="text-sm text-gray-500">ID do agendamento</p>
-          <p className="text-lg font-semibold">{appointmentId}</p>
-          <p className="mt-1 text-xs text-gray-400">
-            Guarde este ID caso queira reagendar.
+    <AuthShell
+      kicker="agenda · confirmado"
+      title="Horário reservado."
+      description={`Seu agendamento com ${professionalName} está confirmado.`}
+    >
+      <div className="space-y-8">
+        <div className="lg:hidden">
+          <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-zinc-500">
+            agenda · confirmado
           </p>
         </div>
-      )}
 
-      <div className="space-y-3">
-        <p className="font-medium">Deseja reagendar?</p>
-        <div className="flex gap-3">
+        <div>
+          <div className="flex h-12 w-12 items-center justify-center rounded-full border border-emerald-400/20 bg-emerald-400/10">
+            <Check className="h-5 w-5 text-emerald-300" />
+          </div>
+          <h2 className="mt-5 text-3xl font-medium tracking-tight text-zinc-100">
+            Agendamento confirmado
+          </h2>
+          <p className="mt-2 text-zinc-400">
+            Horário com {professionalName}
+            {formattedDate ? ` em ${formattedDate}` : ""}
+            {time ? ` às ${time}` : ""}.
+          </p>
+        </div>
+
+        {appointmentId && (
+          <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+            <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-zinc-500">
+              ID do agendamento
+            </p>
+            <p className="mt-3 font-mono text-2xl tracking-tight text-zinc-100">
+              {appointmentId}
+            </p>
+            <p className="mt-2 text-sm text-zinc-500">
+              Guarde este ID caso precise reagendar.
+            </p>
+          </section>
+        )}
+
+        <div className="space-y-3">
+          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-zinc-500">
+            Deseja reagendar?
+          </p>
           <Button
             type="button"
-            className="flex-1"
+            className={authPrimaryButtonClass}
             onClick={() => setIsRescheduling(true)}
           >
             Sim, reagendar
           </Button>
           <Button
             type="button"
-            variant="outline"
-            className="flex-1"
+            variant="ghost"
+            className={authSecondaryButtonClass}
             onClick={() => window.close()}
           >
             Não, obrigado
           </Button>
         </div>
       </div>
-    </div>
+    </AuthShell>
   );
 }
