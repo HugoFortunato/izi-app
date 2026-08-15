@@ -102,7 +102,9 @@ export default function HeroCalendar({
       ))}
 
       <div
-        className={isCompact ? "absolute bottom-[10px] z-20" : "relative z-20 w-full"}
+        className={
+          isCompact ? "absolute bottom-[10px] z-20" : "relative z-20 w-full"
+        }
         style={{ perspective: 1600 }}
       >
         <motion.div

@@ -69,7 +69,11 @@ function asAvailableDays(
 
   try {
     const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
-    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    if (
+      typeof parsed !== "object" ||
+      parsed === null ||
+      Array.isArray(parsed)
+    ) {
       return {};
     }
     return parsed as Record<string, string[]>;
@@ -91,10 +95,7 @@ export default function EditScheduleDialog({
   const days = asAvailableDays(availableDays);
 
   const sortedDates = Object.keys(days)
-    .filter(
-      (date) =>
-        Array.isArray(days[date]) && days[date].length > 0
-    )
+    .filter((date) => Array.isArray(days[date]) && days[date].length > 0)
     .sort((a, b) => {
       const [dayA, monthA] = a.split("/").map(Number);
       const [dayB, monthB] = b.split("/").map(Number);
@@ -157,8 +158,7 @@ export default function EditScheduleDialog({
       }
 
       if (
-        selectedDayTimes.indexOf(startTime) >
-        selectedDayTimes.indexOf(endTime)
+        selectedDayTimes.indexOf(startTime) > selectedDayTimes.indexOf(endTime)
       ) {
         toast.error("O horário de início deve ser anterior ao horário de fim");
         return;
@@ -198,7 +198,8 @@ export default function EditScheduleDialog({
 
   const endTimeOptions = startTime
     ? selectedDayTimes.filter(
-        (t) => selectedDayTimes.indexOf(t) >= selectedDayTimes.indexOf(startTime)
+        (t) =>
+          selectedDayTimes.indexOf(t) >= selectedDayTimes.indexOf(startTime)
       )
     : selectedDayTimes;
 
@@ -390,18 +391,16 @@ export default function EditScheduleDialog({
                     Horários que serão removidos:
                   </p>
                   <div className="flex flex-wrap gap-1">
-                    {getTimesInRange(
-                      selectedDayTimes,
-                      startTime,
-                      endTime
-                    ).map((t) => (
-                      <span
-                        key={t}
-                        className="rounded-full border border-red-400/20 bg-red-400/10 px-2 py-0.5 text-xs text-red-200"
-                      >
-                        {t}
-                      </span>
-                    ))}
+                    {getTimesInRange(selectedDayTimes, startTime, endTime).map(
+                      (t) => (
+                        <span
+                          key={t}
+                          className="rounded-full border border-red-400/20 bg-red-400/10 px-2 py-0.5 text-xs text-red-200"
+                        >
+                          {t}
+                        </span>
+                      )
+                    )}
                   </div>
                 </div>
               )}
