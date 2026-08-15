@@ -3,7 +3,12 @@
 import { createClient } from "@/utils/supabase/server";
 
 export type ScheduleState =
-  | { success: true; error?: undefined; whatsappUrl?: string }
+  | {
+      success: true;
+      error?: undefined;
+      whatsappUrl?: string;
+      appointmentId?: number;
+    }
   | { success?: false; error: string };
 
 export async function doSchedule(
@@ -37,25 +42,31 @@ export async function doSchedule(
     return { error: "Horário indisponível. Por favor, escolha outro horário." };
   }
 
-  const { error } = await supabase.from("appointments").insert({
-    professional_id,
-    client_name,
-    client_phone,
-    date,
-    time,
-    reason,
-  });
+  const { data: inserted, error } = await supabase
+    .from("appointments")
+    .insert({
+      professional_id,
+      client_name,
+      client_phone,
+      date,
+      time,
+      reason,
+    })
+    .select("id")
+    .single();
 
-  if (error) {
+  if (error || !inserted) {
     return { error: "Erro ao agendar. Tente novamente." };
   }
+
+  const appointmentId = inserted.id as number;
 
   const dateObj = new Date(date);
   const day = String(dateObj.getDate()).padStart(2, "0");
   const month = String(dateObj.getMonth() + 1).padStart(2, "0");
   const formattedDate = `${day}/${month}`;
 
-  const message = `Olá! Estou agendando meu horário para o dia ${formattedDate} às ${time}.${reason ? ` Motivo: ${reason}` : ""}`;
+  const message = `Olá! Estou agendando meu horário para o dia ${formattedDate} às ${time}.${reason ? ` Motivo: ${reason}` : ""} (ID do agendamento: ${appointmentId})`;
 
   const professionalPhone =
     `55${data.user?.user_metadata?.phone?.replace(/\D/g, "") || "5511989333434"}` ||
@@ -63,5 +74,29 @@ export async function doSchedule(
 
   const whatsappUrl = `https://wa.me/${professionalPhone}?text=${encodeURIComponent(message)}`;
 
-  return { success: true, whatsappUrl };
+  return { success: true, whatsappUrl, appointmentId };
+}
+
+export async function doReschedule(
+  _prevState: ScheduleState,
+  formData: FormData
+): Promise<ScheduleState> {
+  const supabase = await createClient();
+
+  const appointmentId = formData.get("appointment_id") as string;
+  const time = formData.get("time") as string;
+
+  console.log("função aqui", { appointmentId, time });
+
+  const { data } = await supabase
+    .from("appointments")
+    .update({
+      time,
+    })
+    .eq("id", appointmentId)
+    .select();
+
+  console.log(data, "datol");
+
+  return { success: true };
 }

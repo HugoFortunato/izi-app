@@ -58,8 +58,6 @@ export default async function Dashboard() {
     hasAvailableDays = Object.keys(availableDaysObj).length > 0;
   }
 
-  console.log(professional?.available_days, "teste");
-
   return (
     <div className="bg-gray-50">
       <div className="max-w-7xl mx-auto px-4 py-8">

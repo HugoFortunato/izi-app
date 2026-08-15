@@ -72,13 +72,6 @@ export default function EditScheduleDialog({
   const [startTime, setStartTime] = useState<string>("");
   const [endTime, setEndTime] = useState<string>("");
   const [isPending, startTransition] = useTransition();
-  console.log(selectedDates, "teste3");
-
-  // const availableTimes = Array.from(
-  //   new Set(Object.values(availableDays).flat())
-  // ).sort();
-
-  console.log(availableDays, "teste2");
 
   const sortedDates = Object.keys(availableDays)
     .filter(
@@ -117,8 +110,6 @@ export default function EditScheduleDialog({
       prev.includes(date) ? prev.filter((d) => d !== date) : [...prev, date]
     );
   };
-
-  console.log(selectedDates, "teste2");
 
   const handleUpdate = () => {
     if (selectedDates.length === 0) {

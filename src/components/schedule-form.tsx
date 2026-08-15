@@ -2,6 +2,7 @@
 
 import { toast } from "sonner";
 import { Loader } from "lucide-react";
+import { useRouter } from "next/navigation";
 import React, { useActionState, useState, useEffect } from "react";
 
 import { Input } from "@/components/ui/input";
@@ -10,7 +11,10 @@ import { Button } from "@/components/ui/button";
 
 import { usePhoneMask } from "@/hooks/usePhoneMask";
 import { createClient } from "@/utils/supabase/client";
-import { doSchedule } from "@/app/(schedule)/schedule/[id]/action";
+import {
+  doSchedule,
+  doReschedule,
+} from "@/app/(schedule)/schedule/[id]/action";
 
 import {
   Select,
@@ -31,7 +35,7 @@ type Weekday =
 
 type AvailableDays = Partial<Record<Weekday, string[]>>;
 
-interface ProfessionalData {
+export interface ProfessionalData {
   id: string;
   name: string;
   available_days: AvailableDays;
@@ -40,16 +44,28 @@ interface ProfessionalData {
 }
 
 type ScheduleState =
-  | { success: true; error?: undefined; whatsappUrl?: string }
+  | {
+      success: true;
+      error?: undefined;
+      whatsappUrl?: string;
+      appointmentId?: number;
+    }
   | { success?: false; error: string };
 
 export default function ScheduleForm({
   professionalId,
   professionalData,
+  mode = "create",
+  initialAppointmentId = "",
 }: {
   professionalId: string;
   professionalData: ProfessionalData;
+  mode?: "create" | "reschedule";
+  initialAppointmentId?: string;
 }) {
+  const router = useRouter();
+  const isReschedule = mode === "reschedule";
+
   const weekDays = [
     "Domingo",
     "Segunda-feira",
@@ -70,12 +86,13 @@ export default function ScheduleForm({
     selectedTime: "",
     selectedWeekday: "",
     reason: "",
+    appointmentId: initialAppointmentId,
   });
   const [occupiedTimes, setOccupiedTimes] = useState<string[]>([]);
   const [state, formAction, isPending] = useActionState<
     ScheduleState,
     FormData
-  >(doSchedule, {
+  >(isReschedule ? doReschedule : doSchedule, {
     success: false,
     error: "",
   });
@@ -183,14 +200,33 @@ export default function ScheduleForm({
 
   useEffect(() => {
     if (state?.success) {
+      if (isReschedule) {
+        toast.success("Reagendamento solicitado!", {
+          description: `Novo horário: ${form.selectedDate} às ${form.selectedTime}`,
+          duration: 5000,
+        });
+        return;
+      }
+
       toast.success("Agendamento realizado com sucesso!", {
         description: `Seu agendamento foi confirmado para ${form.selectedDate} às ${form.selectedTime}`,
         duration: 5000,
       });
 
+      // Abre o WhatsApp em nova aba e leva o cliente para a tela de confirmação
       if (state?.whatsappUrl) {
-        window.location.href = state.whatsappUrl;
+        window.open(state.whatsappUrl, "_blank");
       }
+
+      const params = new URLSearchParams({
+        appointmentId: String(state.appointmentId ?? ""),
+        date: form.selectedDate,
+        time: form.selectedTime,
+        weekday: form.selectedWeekday,
+      });
+      router.push(
+        `/schedule/${professionalId}/confirmation?${params.toString()}`
+      );
 
       setForm({
         clientName: "",
@@ -199,6 +235,7 @@ export default function ScheduleForm({
         selectedTime: "",
         selectedWeekday: "",
         reason: "",
+        appointmentId: initialAppointmentId,
       });
       setOccupiedTimes([]);
 
@@ -215,7 +252,8 @@ export default function ScheduleForm({
   return (
     <form action={formAction} className="w-full max-w-md mx-auto p-4 space-y-4">
       <h1 className="text-xl font-bold">
-        Agendamento com {professionalData?.name || "..."}
+        {isReschedule ? "Reagendar" : "Agendamento"} com{" "}
+        {professionalData?.name || "..."}
       </h1>
 
       <input type="hidden" name="professional_id" value={professionalId} />
@@ -225,6 +263,20 @@ export default function ScheduleForm({
         name="client_phone"
         value={phoneMask.getUnmaskedValue()}
       />
+
+      {isReschedule && (
+        <div className="space-y-2">
+          <Label htmlFor="appointment_id">ID do agendamento</Label>
+          <Input
+            id="appointment_id"
+            name="appointment_id"
+            type="text"
+            value={form.appointmentId}
+            onChange={(e) => handleChange("appointmentId", e.target.value)}
+            placeholder="ID enviado pelo WhatsApp"
+          />
+        </div>
+      )}
 
       <div className="space-y-2">
         <div className="grid grid-cols-2 gap-2">
@@ -299,48 +351,57 @@ export default function ScheduleForm({
         </div>
       )}
 
-      <div className="space-y-2">
-        <Label htmlFor="client_name">Seu nome</Label>
-        <Input
-          id="client_name"
-          name="client_name"
-          type="text"
-          value={form.clientName}
-          onChange={(e) => handleChange("clientName", e.target.value)}
-        />
-      </div>
+      {!isReschedule && (
+        <>
+          <div className="space-y-2">
+            <Label htmlFor="client_name">Seu nome</Label>
+            <Input
+              id="client_name"
+              name="client_name"
+              type="text"
+              value={form.clientName}
+              onChange={(e) => handleChange("clientName", e.target.value)}
+            />
+          </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="client_phone">Telefone</Label>
-        <Input
-          id="client_phone"
-          type="text"
-          value={form.clientPhone}
-          onChange={(e) => handlePhoneChange(e.target.value)}
-          placeholder="(11) 99999-9999"
-          maxLength={15}
-        />
-      </div>
+          <div className="space-y-2">
+            <Label htmlFor="client_phone">Telefone</Label>
+            <Input
+              id="client_phone"
+              type="text"
+              value={form.clientPhone}
+              onChange={(e) => handlePhoneChange(e.target.value)}
+              placeholder="(11) 99999-9999"
+              maxLength={15}
+            />
+          </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="reason">Motivo</Label>
-        <Input
-          id="reason"
-          name="reason"
-          type="text"
-          value={form.reason}
-          onChange={(e) => handleChange("reason", e.target.value)}
-          placeholder="Ex: barba e cabelo"
-        />
-      </div>
+          <div className="space-y-2">
+            <Label htmlFor="reason">Motivo</Label>
+            <Input
+              id="reason"
+              name="reason"
+              type="text"
+              value={form.reason}
+              onChange={(e) => handleChange("reason", e.target.value)}
+              placeholder="Ex: barba e cabelo"
+            />
+          </div>
+        </>
+      )}
 
       <Button
-        disabled={isPending || !form.clientPhone || !form.reason}
+        disabled={
+          isPending ||
+          (isReschedule
+            ? !form.appointmentId || !form.selectedTime
+            : !form.clientPhone || !form.reason)
+        }
         type="submit"
         className="w-full"
       >
         {isPending && <Loader className="animate-spin" />}
-        Confirmar agendamento
+        {isReschedule ? "Confirmar reagendamento" : "Confirmar agendamento"}
       </Button>
 
       {state?.error && (
