@@ -26,6 +26,11 @@ export async function createActivity({
   available_days: Record<string, string[]>;
 }): Promise<ScheduleState> {
   const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+
+  if (!auth.user) {
+    return { error: "Não autenticado. Entre novamente." };
+  }
 
   const { error, data } = await supabase
     .from("professionals")
@@ -33,6 +38,7 @@ export async function createActivity({
       name,
       email,
       available_days,
+      user_id: auth.user.id,
     })
     .select();
 

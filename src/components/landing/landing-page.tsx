@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 
 import DigitRain from "@/components/landing/digit-rain";
 import HeroCalendar from "@/components/landing/hero-calendar";
+import PricingCard from "@/components/landing/pricing-card";
 import Reveal from "@/components/landing/reveal";
 
 const PROFESSIONS = [
@@ -107,6 +108,9 @@ export default function LandingPage({
             </a>
             <a href="#why" className="hover:text-zinc-100">
               Por que usar
+            </a>
+            <a href="#preco" className="hover:text-zinc-100">
+              Preço
             </a>
             <Link href={secondaryHref} className="hover:text-zinc-100">
               {secondaryLabel}
@@ -306,6 +310,25 @@ export default function LandingPage({
               </Reveal>
             ))}
           </ol>
+        </div>
+      </section>
+
+      <section id="preco" className="border-b border-white/5 py-20">
+        <div className="mx-auto max-w-6xl px-4">
+          <Reveal>
+            <p className="font-mono text-xs text-zinc-500">~/preco#</p>
+            <h2 className="mt-3 max-w-xl text-3xl font-medium tracking-tight sm:text-5xl">
+              Um plano.
+              <br />A agenda no piloto.
+            </h2>
+            <p className="mt-4 max-w-2xl text-zinc-400">
+              R$ 14,99 por mês. Sem pacotes escondidos. Teste 7 dias grátis
+              depois de criar a conta.
+            </p>
+          </Reveal>
+          <div className="mt-12 max-w-lg">
+            <PricingCard isAuthenticated={isAuthenticated} />
+          </div>
         </div>
       </section>
 

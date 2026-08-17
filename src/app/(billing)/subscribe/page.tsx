@@ -1,0 +1,31 @@
+import { redirect } from "next/navigation";
+
+import PricingCard from "@/components/landing/pricing-card";
+import AuthShell from "@/components/auth/auth-shell";
+import { createClient } from "@/utils/supabase/server";
+
+export default async function SubscribePage() {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getUser();
+
+  if (!data.user) {
+    redirect("/signup");
+  }
+
+  return (
+    <AuthShell
+      kicker="plano · assinar"
+      title="Seu trial acabou. Continue na izi."
+      description="Assine o plano mensal para liberar o painel e o link de agendamento."
+      align="start"
+      wide
+    >
+      <div className="lg:hidden">
+        <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-zinc-500">
+          plano · assinar
+        </p>
+      </div>
+      <PricingCard isAuthenticated className="mt-6 lg:mt-0" />
+    </AuthShell>
+  );
+}

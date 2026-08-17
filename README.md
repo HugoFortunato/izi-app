@@ -23,6 +23,7 @@ Clients receive a WhatsApp confirmation link after booking, keeping communicatio
 - **Delete appointments by date** — bulk remove all bookings for a specific day
 - **Password management** — change password from the dashboard
 - **Password recovery** — forgot-password flow via email
+- **Monthly plan** — Stripe Checkout, R$ 14,99/mês, 7-day trial after signup
 
 ### For Clients
 
@@ -38,6 +39,7 @@ Clients receive a WhatsApp confirmation link after booking, keeping communicatio
 | Language | TypeScript |
 | UI | React 19, Tailwind CSS 4, Radix UI |
 | Backend / Auth / DB | Supabase (PostgreSQL + Auth + SSR) |
+| Payments | Stripe Checkout (test mode) |
 | Date handling | date-fns |
 | Notifications | Sonner (toasts) |
 | Icons | Lucide React |
@@ -72,9 +74,22 @@ Create a `.env.local` file in the project root:
 NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
 NEXT_PUBLIC_URL=http://localhost:3000
+SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
+STRIPE_SECRET_KEY=sk_test_...
+STRIPE_WEBHOOK_SECRET=whsec_...
+STRIPE_PRICE_ID=price_...
+BILLING_TRIAL_SECONDS=2
 ```
 
-You can find these values in your Supabase project under **Settings > API**.
+You can find the Supabase values under **Settings > API**. Stripe keys come from the Dashboard in **Test mode**. Create one recurring Price of **BRL 14.99 / month** and paste the `price_...` id.
+
+Local webhooks:
+
+```bash
+stripe listen --forward-to localhost:3000/api/webhooks/stripe
+```
+
+Use the `whsec_...` printed by the CLI as `STRIPE_WEBHOOK_SECRET`.
 
 ### 4. Set up the database
 
@@ -112,6 +127,8 @@ The `available_days` column stores a JSON object like:
 ```
 
 Keys are dates in `DD/MM` format, values are arrays of available time slots.
+
+Then run the billing SQL in [`docs/stripe/sql/billing.sql`](./docs/stripe/sql/billing.sql). It creates `subscriptions`, a 7-day trial trigger on `auth.users`, RLS (users can read their own row), and `professionals.user_id`.
 
 ### 5. Configure Supabase Auth
 
@@ -152,6 +169,14 @@ src/
 │   ├── (settings)/
 │   │   └── settings/               # Initial setup     → /settings
 │   │
+│   ├── (billing)/
+│   │   ├── subscribe/              # Paywall / plan    → /subscribe
+│   │   └── checkout/success/       # Post-checkout     → /checkout/success
+│   │
+│   ├── api/
+│   │   ├── checkout/               # Create Stripe session
+│   │   └── webhooks/stripe/        # Stripe webhooks
+│   │
 │   ├── logout/                     # Logout action
 │   └── error/                      # Error page        → /error
 │
@@ -187,7 +212,7 @@ npm run format:check  # Check formatting
 The app is designed for [Vercel](https://vercel.com):
 
 1. Connect your GitHub repository to Vercel
-2. Add the environment variables (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_URL`)
+2. Add the environment variables (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ID`)
 3. Update the **Site URL** and **Redirect URLs** in Supabase to match your production domain
 4. Deploy
 

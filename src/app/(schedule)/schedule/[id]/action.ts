@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/utils/supabase/server";
+import { professionalAcceptsBookings } from "@/lib/subscription-access";
 
 export type ScheduleState =
   | {
@@ -28,6 +29,20 @@ export async function doSchedule(
 
   if (!client_name || !date || !time) {
     return { error: "Campos obrigatórios não preenchidos." };
+  }
+
+  const { data: professional } = await supabase
+    .from("professionals")
+    .select("user_id")
+    .eq("id", professional_id)
+    .maybeSingle();
+
+  const acceptsBookings = await professionalAcceptsBookings(
+    professional?.user_id ?? null
+  );
+
+  if (!acceptsBookings) {
+    return { error: "Esta agenda não está disponível no momento." };
   }
 
   const { data: existingAppointment } = await supabase

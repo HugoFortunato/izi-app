@@ -2,6 +2,12 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { ResponseCookie } from "next/dist/compiled/@edge-runtime/cookies";
 
+import {
+  hasActiveAccess,
+  isPaywalledPath,
+  trialEndsAtFromCreatedAt,
+} from "@/lib/billing";
+
 type CookieToSet = {
   name: string;
   value: string;
@@ -54,6 +60,33 @@ export async function updateSession(request: NextRequest) {
     url.pathname = "/signin";
 
     return NextResponse.redirect(url);
+  }
+
+  if (user && isPaywalledPath(pathname)) {
+    const { data: subscription, error } = await supabase
+      .from("subscriptions")
+      .select("status, trial_ends_at, stripe_subscription_id, complimentary")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    const access = error
+      ? true
+      : hasActiveAccess(
+          subscription ?? {
+            status: "trialing",
+            trial_ends_at: trialEndsAtFromCreatedAt(user.created_at),
+            stripe_subscription_id: null,
+          }
+        );
+
+    if (!access) {
+      const url = request.nextUrl.clone();
+
+      url.pathname = "/subscribe";
+      url.search = "";
+
+      return NextResponse.redirect(url);
+    }
   }
 
   return supabaseResponse;
