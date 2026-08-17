@@ -101,6 +101,8 @@ export async function doReschedule(
   const appointmentId = formData.get("appointment_id") as string;
   const time = formData.get("time") as string;
 
+  console.log("função aqui", { appointmentId, time });
+
   await supabase
     .from("appointments")
     .update({
