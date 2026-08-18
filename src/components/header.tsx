@@ -58,10 +58,7 @@ export function Header({ userAvatar }: HeaderProps) {
             </button>
           )}
 
-          <Link
-            href="/dashboard"
-            className="font-mono text-sm tracking-[0.28em]"
-          >
+          <Link href="/" className="font-mono text-sm tracking-[0.28em]">
             izi
           </Link>
 
