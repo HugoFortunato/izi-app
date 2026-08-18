@@ -4,9 +4,9 @@ import { createClient } from "@/utils/supabase/server";
 import LandingPage from "@/components/landing/landing-page";
 
 export const metadata: Metadata = {
-  title: "izi — Agendamento online para profissionais",
-  description:
-    "Defina sua disponibilidade, compartilhe um link e deixe o cliente marcar sozinho. Confirmação no WhatsApp, sem vai-e-volta.",
+  title: {
+    absolute: "izi — Agendamento online para profissionais",
+  },
 };
 
 export default async function Home() {

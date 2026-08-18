@@ -33,10 +33,7 @@ export default function AuthShell({
           </Link>
           <div className="flex items-center gap-3 sm:gap-5">
             {userName ? (
-              <p
-                className="flex min-w-0 items-center gap-2"
-                title={userName}
-              >
+              <p className="flex min-w-0 items-center gap-2" title={userName}>
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/10 font-mono text-[11px] text-zinc-200">
                   {userName.charAt(0).toUpperCase()}
                 </span>

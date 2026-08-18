@@ -1,9 +1,30 @@
+import type { Metadata } from "next";
+
 import ScheduleForm from "@/components/schedule-form";
 import { professionalAcceptsBookings } from "@/lib/subscription-access";
+import { getPublicProfessional } from "@/lib/professionals-public";
 import { createClient } from "@/utils/supabase/server";
 
 interface PageProps {
   params: Promise<{ id: string }>;
+}
+
+export async function generateMetadata({
+  params,
+}: PageProps): Promise<Metadata> {
+  const { id } = await params;
+  const professional = await getPublicProfessional(id);
+  const name = professional?.name || "o profissional";
+
+  return {
+    title: `Agendar com ${name}`,
+    description: `Escolha o dia e o horário com ${name}. Sem criar conta.`,
+    openGraph: {
+      title: `Agendar com ${name}`,
+      description: `Marque um horário com ${name} na izi.`,
+      url: `/schedule/${id}`,
+    },
+  };
 }
 
 export default async function SchedulePage({ params }: PageProps) {
