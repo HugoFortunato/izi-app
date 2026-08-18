@@ -455,7 +455,7 @@ export default function ScheduleForm({
           disabled={
             isPending ||
             (isReschedule
-              ? !form.appointmentId || !form.selectedTime
+              ? !form.appointmentId || !form.selectedTime || !form.selectedDate
               : !form.clientPhone ||
                 !form.reason ||
                 !form.selectedTime ||

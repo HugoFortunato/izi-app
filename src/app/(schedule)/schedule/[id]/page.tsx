@@ -7,6 +7,7 @@ import { createClient } from "@/utils/supabase/server";
 
 interface PageProps {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ reagendar?: string }>;
 }
 
 export async function generateMetadata({
@@ -27,9 +28,10 @@ export async function generateMetadata({
   };
 }
 
-export default async function SchedulePage({ params }: PageProps) {
+export default async function SchedulePage({ params, searchParams }: PageProps) {
   const supabase = await createClient();
-  const { id } = (await params) as { id: string };
+  const { id } = await params;
+  const { reagendar } = await searchParams;
 
   const { data } = await supabase
     .from("professionals")
@@ -60,5 +62,12 @@ export default async function SchedulePage({ params }: PageProps) {
     );
   }
 
-  return <ScheduleForm professionalId={id} professionalData={data} />;
+  return (
+    <ScheduleForm
+      professionalId={id}
+      professionalData={data}
+      mode={reagendar ? "reschedule" : "create"}
+      initialAppointmentId={reagendar ?? ""}
+    />
+  );
 }

@@ -10,6 +10,7 @@ import {
   authSecondaryButtonClass,
 } from "@/components/auth/styles";
 import ScheduleForm, { ProfessionalData } from "@/components/schedule-form";
+import { getAppUrl } from "@/lib/app-url";
 
 export default function ScheduleConfirmation({
   professionalId,
@@ -30,6 +31,9 @@ export default function ScheduleConfirmation({
   const professionalName = professionalData?.name || "o profissional";
   const formattedDate = date
     ? date.split("-").reverse().join("/").slice(0, 5)
+    : "";
+  const rescheduleUrl = appointmentId
+    ? `${getAppUrl()}/schedule/${professionalId}?reagendar=${appointmentId}`
     : "";
 
   if (isRescheduling) {
@@ -81,6 +85,14 @@ export default function ScheduleConfirmation({
             <p className="mt-2 text-sm text-zinc-500">
               Guarde este ID caso precise reagendar.
             </p>
+            {rescheduleUrl ? (
+              <a
+                href={rescheduleUrl}
+                className="mt-3 block break-all font-mono text-xs text-zinc-400 underline decoration-white/20 underline-offset-4 hover:text-zinc-100"
+              >
+                {rescheduleUrl}
+              </a>
+            ) : null}
           </section>
         )}
 
