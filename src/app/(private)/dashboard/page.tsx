@@ -14,8 +14,14 @@ import {
   privateTitleClass,
 } from "@/components/private/styles";
 import { cn } from "@/lib/utils";
+import { FlashToast } from "@/components/flash-toast";
 
-export default async function Dashboard() {
+export default async function Dashboard({
+  searchParams,
+}: {
+  searchParams: Promise<{ success?: string }>;
+}) {
+  const { success } = await searchParams;
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getUser();
 
@@ -72,6 +78,14 @@ export default async function Dashboard() {
 
   return (
     <div>
+      {success === "password_changed" && (
+        <FlashToast
+          type="success"
+          title="Senha alterada"
+          description="Use a nova senha no próximo acesso."
+          replaceWith="/dashboard"
+        />
+      )}
       <div className="mx-auto max-w-6xl px-4 py-10">
         <div className="mb-10 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div>

@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Button } from "./ui/button";
 import { privateCardClass } from "@/components/private/styles";
+import { getAppUrl } from "@/lib/app-url";
 import { cn } from "@/lib/utils";
 
 interface ScheduleLinkProps {
@@ -11,7 +12,7 @@ interface ScheduleLinkProps {
 
 export default function ScheduleLink({ activityToken }: ScheduleLinkProps) {
   const [isCopied, setIsCopied] = useState(false);
-  const url = `https://easy-schedule-beta.vercel.app/schedule/${activityToken}`;
+  const url = `${getAppUrl()}/schedule/${activityToken}`;
 
   const copyToClipboard = () => {
     setIsCopied(true);

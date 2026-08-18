@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>izi · confirme seu e-mail</title>
+  </head>
+  <body style="margin:0;padding:0;background-color:#09090b;color:#f4f4f5;font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#09090b;padding:32px 16px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;">
+            <tr>
+              <td align="center" style="padding-bottom:28px;">
+                <img src="{{ .SiteURL }}/izi-firefly.png" width="48" height="48" alt="izi" style="display:block;border:0;" />
+                <p style="margin:12px 0 0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;letter-spacing:0.28em;color:#fafafa;">izi</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="border:1px solid #27272a;background-color:#0c0c0e;border-radius:16px;padding:32px 28px;">
+                <p style="margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;letter-spacing:0.28em;text-transform:uppercase;color:#71717a;">auth · confirmar</p>
+                <h1 style="margin:12px 0 0;font-size:28px;font-weight:500;line-height:1.15;letter-spacing:-0.03em;color:#fafafa;">Confirme seu e-mail.</h1>
+                <p style="margin:12px 0 0;font-size:15px;line-height:1.55;color:#a1a1aa;">Crie a conta na izi e libere a agenda. O link vale por pouco tempo e só funciona neste e-mail.</p>
+                <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:28px 0 0;">
+                  <tr>
+                    <td align="center">
+                      <a href="{{ .SiteURL }}/confirm?token_hash={{ .TokenHash }}&type=signup" style="display:block;background-color:#f4f4f5;color:#09090b;text-decoration:none;font-size:14px;font-weight:500;line-height:44px;border-radius:999px;text-align:center;">Confirmar e-mail</a>
+                    </td>
+                  </tr>
+                </table>
+                <p style="margin:20px 0 0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;line-height:1.5;color:#52525b;word-break:break-all;">Se o botão não abrir: <a href="{{ .SiteURL }}/confirm?token_hash={{ .TokenHash }}&type=signup" style="color:#d4d4d8;text-decoration:underline;">{{ .SiteURL }}/confirm</a></p>
+              </td>
+            </tr>
+            <tr>
+              <td align="center" style="padding-top:24px;">
+                <p style="margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;color:#52525b;">izi · agenda para profissionais</p>
+                <p style="margin:8px 0 0;font-size:12px;line-height:1.5;color:#3f3f46;">Se você não criou uma conta, ignore o e-mail.</p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

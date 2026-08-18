@@ -12,6 +12,11 @@ export default async function SubscribePage() {
     redirect("/signup");
   }
 
+  const userName =
+    data.user.user_metadata?.username ||
+    data.user.email?.split("@")[0] ||
+    data.user.email;
+
   return (
     <AuthShell
       kicker="plano · assinar"
@@ -19,6 +24,7 @@ export default async function SubscribePage() {
       description="Assine o plano mensal para liberar o painel e o link de agendamento."
       align="start"
       wide
+      userName={userName}
     >
       <div className="lg:hidden">
         <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-zinc-500">

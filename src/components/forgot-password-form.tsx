@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import Link from "next/link";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,6 +29,12 @@ export default function ForgotPasswordForm() {
     ForgotPasswordState,
     FormData
   >(requestPasswordReset, initialState);
+
+  useEffect(() => {
+    if (state.success && state.message) {
+      toast.success("E-mail enviado", { description: state.message });
+    }
+  }, [state.message, state.success]);
 
   return (
     <div className="space-y-8">

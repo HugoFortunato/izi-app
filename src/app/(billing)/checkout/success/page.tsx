@@ -6,13 +6,23 @@ import {
   authPrimaryButtonClass,
   authSecondaryButtonClass,
 } from "@/components/auth/styles";
+import { createClient } from "@/utils/supabase/server";
 
-export default function CheckoutSuccessPage() {
+export default async function CheckoutSuccessPage() {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getUser();
+
+  const userName =
+    data.user?.user_metadata?.username ||
+    data.user?.email?.split("@")[0] ||
+    data.user?.email;
+
   return (
     <AuthShell
       kicker="checkout · sucesso"
       title="Pagamento recebido. Estamos confirmando."
-      description="A Stripe avisa a izi pelo webhook. O plano só libera quando o status chegar no banco."
+      description="Aguarde alguns segundos. Se o painel ainda pedir assinatura, atualize a página."
+      userName={userName}
     >
       <div className="space-y-8">
         <div className="lg:hidden">

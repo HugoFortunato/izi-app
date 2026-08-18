@@ -4,6 +4,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
+import { authErrorMessage } from "@/lib/auth-messages";
 
 export async function signup(
   _prevState: any,
@@ -16,7 +17,14 @@ export async function signup(
   const userName = formData.get("username") as string;
   const password = formData.get("password") as string;
 
-  const { error } = await supabase.auth.signUp({
+  console.info("[signup] attempt", {
+    email,
+    username: userName,
+    phone,
+    passwordLength: password?.length ?? 0,
+  });
+
+  const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
@@ -28,13 +36,26 @@ export async function signup(
   });
 
   if (error) {
+    console.error("[signup] supabase error", {
+      message: error.message,
+      status: error.status,
+      code: error.code,
+      name: error.name,
+    });
+
     return {
       success: false,
       message: error.message,
-      error: error.message,
+      error: authErrorMessage(error.message),
     };
   }
 
+  console.info("[signup] supabase ok", {
+    userId: data.user?.id ?? null,
+    identities: data.user?.identities?.length ?? 0,
+    emailConfirmedAt: data.user?.email_confirmed_at ?? null,
+  });
+
   revalidatePath("/", "layout");
-  redirect("/signin");
+  redirect("/signin?signup=ok");
 }

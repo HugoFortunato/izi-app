@@ -125,15 +125,6 @@ export function Header({ userAvatar }: HeaderProps) {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="text-zinc-400 hover:text-zinc-100"
-            aria-label="Sair"
-          >
-            <LogOut className="h-4 w-4" />
-          </button>
         </div>
       </div>
     </header>

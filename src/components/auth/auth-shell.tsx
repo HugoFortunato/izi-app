@@ -13,6 +13,7 @@ export default function AuthShell({
   description,
   align = "center",
   wide = false,
+  userName,
   children,
 }: {
   kicker: string;
@@ -20,6 +21,7 @@ export default function AuthShell({
   description: string;
   align?: "center" | "start";
   wide?: boolean;
+  userName?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -29,12 +31,27 @@ export default function AuthShell({
           <Link href="/" className="font-mono text-sm tracking-[0.28em]">
             izi
           </Link>
-          <Link
-            href="/"
-            className="font-mono text-xs text-zinc-400 hover:text-zinc-100"
-          >
-            Voltar à página inicial
-          </Link>
+          <div className="flex items-center gap-3 sm:gap-5">
+            {userName ? (
+              <p
+                className="flex min-w-0 items-center gap-2"
+                title={userName}
+              >
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/10 font-mono text-[11px] text-zinc-200">
+                  {userName.charAt(0).toUpperCase()}
+                </span>
+                <span className="max-w-[7.5rem] truncate font-mono text-xs text-zinc-200 sm:max-w-[14rem]">
+                  {userName}
+                </span>
+              </p>
+            ) : null}
+            <Link
+              href="/"
+              className="shrink-0 font-mono text-xs text-zinc-400 hover:text-zinc-100"
+            >
+              Página inicial
+            </Link>
+          </div>
         </div>
       </header>
 

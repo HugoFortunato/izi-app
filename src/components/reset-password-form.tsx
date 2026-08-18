@@ -21,10 +21,10 @@ const initialState: ResetPasswordState = {
 };
 
 export default function ResetPasswordForm() {
-  const [state, formAction] = useActionState<ResetPasswordState, FormData>(
-    resetPassword,
-    initialState
-  );
+  const [state, formAction, isPending] = useActionState<
+    ResetPasswordState,
+    FormData
+  >(resetPassword, initialState);
 
   return (
     <div className="space-y-8">
@@ -79,8 +79,12 @@ export default function ResetPasswordForm() {
           </div>
         )}
 
-        <Button type="submit" className={authPrimaryButtonClass}>
-          Redefinir senha
+        <Button
+          type="submit"
+          className={authPrimaryButtonClass}
+          disabled={isPending}
+        >
+          {isPending ? "Salvando..." : "Redefinir senha"}
         </Button>
       </form>
     </div>

@@ -1,5 +1,7 @@
 import Stripe from "stripe";
 
+export { getAppUrl } from "@/lib/app-url";
+
 let stripe: Stripe | null = null;
 
 export function getStripe(): Stripe {
@@ -14,12 +16,6 @@ export function getStripe(): Stripe {
   }
 
   return stripe;
-}
-
-export function getAppUrl(): string {
-  const url = process.env.NEXT_PUBLIC_URL ?? "http://localhost:3000";
-
-  return url.replace(/\/$/, "");
 }
 
 export function getStripePriceId(): string {

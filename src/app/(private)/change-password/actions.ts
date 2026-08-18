@@ -2,6 +2,7 @@
 
 import { createClient } from "@/utils/supabase/server";
 import { redirect } from "next/navigation";
+import { authErrorMessage } from "@/lib/auth-messages";
 
 export type ChangePasswordState = {
   success: boolean;
@@ -68,7 +69,7 @@ export async function changePassword(
   if (updateError) {
     return {
       success: false,
-      error: updateError.message,
+      error: authErrorMessage(updateError.message),
     };
   }
 

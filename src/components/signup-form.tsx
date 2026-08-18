@@ -3,7 +3,6 @@
 import React, { useActionState, useState } from "react";
 import { Loader } from "lucide-react";
 import { redirect } from "next/navigation";
-import { toast } from "sonner";
 
 import { Label } from "./ui/label";
 import { Input } from "./ui/input";
@@ -17,7 +16,6 @@ import {
   authLabelClass,
   authPrimaryButtonClass,
   authSecondaryButtonClass,
-  authSuccessClass,
 } from "@/components/auth/styles";
 
 function formatPhone(value: string): string {
@@ -123,25 +121,20 @@ export default function SignUpForm() {
           </div>
         </div>
 
-        {state.success === true && (
-          <div className={authSuccessClass}>
-            {toast.success(
-              "Conta criada com sucesso! Verifique seu e-mail para confirmar."
-            )}
-            Conta criada. Verifique seu e-mail para confirmar.
-          </div>
-        )}
-
         {state.error && (
           <div className={authErrorClass}>
             <AlertDescription className="text-red-200">
-              Erro ao criar conta. Verifique os dados e tente novamente.
+              {state.error}
             </AlertDescription>
           </div>
         )}
 
         <div className="space-y-3 pt-2">
-          <Button type="submit" className={authPrimaryButtonClass}>
+          <Button
+            type="submit"
+            className={authPrimaryButtonClass}
+            disabled={isPending}
+          >
             {isPending && <Loader className="mr-2 h-4 w-4 animate-spin" />}
             Criar conta
           </Button>

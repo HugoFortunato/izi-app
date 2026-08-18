@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/utils/supabase/server";
 import { SignInState } from "@/types/initialState";
+import { authErrorMessage } from "@/lib/auth-messages";
 
 export async function signin(
   _prevState: SignInState,
@@ -23,7 +24,7 @@ export async function signin(
     return {
       success: false,
       message: error.message,
-      error: error.message,
+      error: authErrorMessage(error.message),
     };
   }
 

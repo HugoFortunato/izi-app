@@ -62,6 +62,46 @@ Pontos que o diagrama original não cobre e que entram nesta implementação:
 - **Trial de 7 dias (sua escolha).** Acesso liberado a partir do `created_at` do usuário, **sem cartão**. Depois do 7º dia, sem `status` `active`/`trialing` no Stripe: paywall no painel **e** link público deixa de aceitar agendamentos.
 - **Corrida webhook vs redirect.** `/checkout/success` não assume plano ativo; o middleware/página consulta o banco.
 
+## Cancelamento (Customer Portal) — separado do pagamento
+
+A renovação mensal é da Stripe. Hoje o cliente **não cancela na Izi**: só no Dashboard Stripe. Este fluxo é o cenário self-service (ainda não implementado). Não misturar com o Checkout.
+
+A Izi **não** cancela no banco. Abre o [Customer Portal](https://dashboard.stripe.com/settings/billing/portal). Cancelar, trocar cartão e ver fatura ficam na Stripe. O webhook que já existe (`customer.subscription.updated` / `deleted`) atualiza `subscriptions`.
+
+```mermaid
+flowchart TD
+  user[Cliente no painel]
+  menu[Gerenciar plano]
+  portalBff["POST /api/billing/portal"]
+  portal[Portal Stripe]
+  periodEnd{Cancela no fim do periodo?}
+  keep[status active ate o fim do mes]
+  webhook["POST /api/webhooks/stripe"]
+  db[Tabela subscriptions]
+  izi[Izi libera ou bloqueia]
+  subscribe["/subscribe + agenda publica fecha"]
+
+  user --> menu
+  menu --> portalBff
+  portalBff -->|cria session| portal
+  portal -->|cancela no fim do periodo| periodEnd
+  periodEnd -->|sim| keep
+  keep -->|mes acaba| webhook
+  periodEnd -->|nao / cancelou na hora| webhook
+  webhook -->|updated ou deleted| db
+  db --> izi
+  izi -->|sem acesso| subscribe
+  portal -->|return_url| user
+```
+
+Pontos para analisar:
+
+- **Onde na UI.** Item **Gerenciar plano** no dropdown do avatar (junto de Alterar senha). Só se existir `stripe_customer_id` e a conta **não** for complimentary. Trial de 7 dias sem cartão não vê o item.
+- **BFF.** `POST /api/billing/portal` autenticado: `stripe.billingPortal.sessions.create` com `customer` + `return_url` `/dashboard`. Mesmo padrão do checkout: secret key só no server.
+- **Portal na Stripe (manual).** Settings → Billing → Customer portal: ligar e permitir cancelar. Preferência: **no fim do período já pago**, não na hora.
+- **Acesso até o mês acabar.** Enquanto `status` continuar `active`, `hasActiveAccess` segue liberando painel e link público. Quando vier `deleted` / `canceled`, middleware manda para `/subscribe` e a agenda pública para de aceitar marcação.
+- **O que não fazer.** Botão Cancelar que chama `subscriptions.cancel` no app. Sem portal teria que montar troca de cartão, faturas e PCI.
+
 ## Modelo de acesso
 
 Acesso liberado se **qualquer** um for verdadeiro:
@@ -123,7 +163,7 @@ Checkout Session: `mode: 'subscription'`, um `line_item` com o Price ID, `client
 
 **`/checkout/success`**: mensagem de confirmação em andamento; CTA para o dashboard (o layout/middleware decide se já liberou).
 
-Fora de escopo neste teste: Customer Portal (cancelar/trocar cartão). Cancelamento se testa no Dashboard Stripe + webhook `customer.subscription.deleted` / `updated`.
+Fora de escopo neste teste: Customer Portal. O desenho self-service está na seção **Cancelamento (Customer Portal)** acima. Enquanto isso, cancelar só no Dashboard Stripe + webhook `customer.subscription.deleted` / `updated`.
 
 ## Arquivos principais
 

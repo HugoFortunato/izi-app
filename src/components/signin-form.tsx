@@ -82,13 +82,17 @@ export default function SignInForm() {
         {state.error && (
           <div className={authErrorClass}>
             <AlertDescription className="text-red-200">
-              Erro ao fazer login. Verifique suas credenciais e tente novamente.
+              {state.error}
             </AlertDescription>
           </div>
         )}
 
         <div className="space-y-3 pt-2">
-          <Button type="submit" className={authPrimaryButtonClass}>
+          <Button
+            type="submit"
+            className={authPrimaryButtonClass}
+            disabled={isPending}
+          >
             {isPending && <Loader className="mr-2 h-4 w-4 animate-spin" />}
             Entrar
           </Button>
