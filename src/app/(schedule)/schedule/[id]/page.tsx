@@ -28,7 +28,10 @@ export async function generateMetadata({
   };
 }
 
-export default async function SchedulePage({ params, searchParams }: PageProps) {
+export default async function SchedulePage({
+  params,
+  searchParams,
+}: PageProps) {
   const supabase = await createClient();
   const { id } = await params;
   const { reagendar } = await searchParams;
