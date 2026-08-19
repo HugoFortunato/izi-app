@@ -1,11 +1,12 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/utils/supabase/server";
 
 type AvailableDays = Record<string, string[]>;
 
 interface UserData {
-  created_at: string; // ou Date se quiser converter
+  created_at: string;
   id: string;
   name: string;
   email: string;
@@ -32,19 +33,37 @@ export async function createActivity({
     return { error: "Não autenticado. Entre novamente." };
   }
 
-  const { error, data } = await supabase
+  const { data: existing, error: lookupError } = await supabase
     .from("professionals")
-    .insert({
-      name,
-      email,
-      available_days,
-      user_id: auth.user.id,
-    })
-    .select();
+    .select("id")
+    .eq("user_id", auth.user.id)
+    .maybeSingle();
 
-  if (error) {
-    return { error: "Erro ao criar disponibilidade. Tente novamente." };
+  if (lookupError) {
+    return { error: "Erro ao salvar disponibilidade. Tente novamente." };
   }
 
-  return { success: true, data: data[0] };
+  const query = existing
+    ? supabase
+        .from("professionals")
+        .update({ available_days })
+        .eq("user_id", auth.user.id)
+    : supabase.from("professionals").insert({
+        name,
+        email,
+        available_days,
+        user_id: auth.user.id,
+      });
+
+  const { error, data } = await query.select().single();
+
+  if (error || !data) {
+    return { error: "Erro ao salvar disponibilidade. Tente novamente." };
+  }
+
+  revalidatePath("/dashboard");
+  revalidatePath("/settings");
+  revalidatePath("/availability");
+
+  return { success: true, data: data as UserData };
 }

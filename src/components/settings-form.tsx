@@ -209,6 +209,7 @@ export default function SettingsForm({
 
       if (activityResponse.success && activityResponse.data) {
         Cookies.set("activity-token", activityResponse.data.id);
+        toast.success("Disponibilidade salva com sucesso!");
         router.push("/dashboard");
       } else {
         setError(activityResponse.error || "Erro ao salvar disponibilidade");
