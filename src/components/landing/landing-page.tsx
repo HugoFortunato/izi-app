@@ -7,6 +7,7 @@ import DigitRain from "@/components/landing/digit-rain";
 import HeroCalendar from "@/components/landing/hero-calendar";
 import PricingCard from "@/components/landing/pricing-card";
 import Reveal from "@/components/landing/reveal";
+import UserCount from "@/components/landing/user-count";
 
 const PROFESSIONS = [
   "Barbeiros",
@@ -154,6 +155,14 @@ export default function LandingPage({
             compartilha um link, e o cliente marca sozinho — com confirmação no
             WhatsApp.
           </motion.p>
+          <motion.div
+            className="mt-6"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.58 }}
+          >
+            <UserCount />
+          </motion.div>
           <motion.div
             className="mt-8 flex flex-wrap items-center gap-3"
             initial={{ opacity: 0 }}
