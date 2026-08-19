@@ -14,7 +14,7 @@ import { createClient } from "@/utils/supabase/client";
 import {
   doSchedule,
   doReschedule,
-} from "@/app/(schedule)/schedule/[id]/action";
+} from "@/app/(schedule)/schedule/[id]/actions";
 import { cn } from "@/lib/utils";
 import AuthShell from "@/components/auth/auth-shell";
 import {

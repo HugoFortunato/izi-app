@@ -127,7 +127,10 @@ export async function updateAccountProfile(
   const currentEmail = data.user?.email?.toLowerCase();
 
   if (currentEmail === email) {
-    await supabase.from("professionals").update({ email }).eq("user_id", user.id);
+    await supabase
+      .from("professionals")
+      .update({ email })
+      .eq("user_id", user.id);
   }
 
   revalidatePath("/", "layout");

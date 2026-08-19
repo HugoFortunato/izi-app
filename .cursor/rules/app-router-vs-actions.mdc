@@ -1,0 +1,40 @@
+---
+description: Quando usar page.tsx (App Router), Server Actions ou Route Handlers
+alwaysApply: true
+---
+
+# App Router vs Server Actions vs Route Handlers
+
+## `page.tsx` / Server Component
+
+Use para **ler dados** e montar a rota:
+
+- Carga inicial da página (GET)
+- Auth gate + `redirect("/signin")`
+- `params`, `searchParams`, `generateMetadata`
+- Navegar para **outra URL** que precisa de dados frescos do servidor
+
+Busque no servidor e passe o resultado como props para o Client Component.
+
+## `actions.ts` (`"use server"`)
+
+Use para **mutações** no mesmo contexto da UI:
+
+- insert / update / delete, login, signup, troca de senha
+- Forms com `useActionState` + `<form action={formAction}>`
+- Devolver `{ success, error }` **sem** mudar de rota
+- `revalidatePath` após mutar; `redirect` só se a URL deve mudar (ex.: login → `/dashboard`)
+
+## Route Handlers (`src/app/api/**/route.ts`)
+
+Use quando o cliente **não** é um form React:
+
+- Webhooks (Stripe)
+- Checkout / Customer Portal (redirect HTTP externo)
+- Endpoints chamados por serviços de terceiros
+
+## Não faça
+
+- `"use client"` em `page.tsx` só para buscar dados
+- `fetch("/api/...")` interno se uma Server Action resolve
+- Supabase no browser para a carga inicial da página

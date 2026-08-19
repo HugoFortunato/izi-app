@@ -8,7 +8,7 @@ import { Label } from "./ui/label";
 import { Input } from "./ui/input";
 import { Button } from "./ui/button";
 import { AlertDescription } from "./ui/alert";
-import { initialState } from "@/types/initialState";
+import { initialState, type SignUpState } from "@/types/initialState";
 import { signup } from "@/app/(auth)/signup/actions";
 import {
   authErrorClass,
@@ -36,7 +36,10 @@ function formatPhone(value: string): string {
 export default function SignUpForm() {
   const [phone, setPhone] = useState("");
 
-  const [state, formAction, isPending] = useActionState(signup, initialState);
+  const [state, formAction, isPending] = useActionState<SignUpState, FormData>(
+    signup,
+    initialState
+  );
 
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const formatted = formatPhone(e.target.value);

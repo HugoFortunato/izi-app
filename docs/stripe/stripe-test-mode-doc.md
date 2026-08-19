@@ -109,7 +109,7 @@ Acesso liberado se **qualquer** um for verdadeiro:
 - `subscriptions.status` em `active` ou `trialing` (Stripe)
 - `now < subscriptions.trial_ends_at` (graça de 7 dias no signup)
 
-Caso contrário: rotas privadas redirecionam para `/subscribe`; [`src/app/(schedule)/schedule/[id]/page.tsx`](../../src/app/(schedule)/schedule/[id]/page.tsx) mostra agenda indisponível e não aceita booking.
+Caso contrário: rotas privadas redirecionam para `/subscribe`; [`src/app/(schedule)/schedule/[id]/page.tsx`](<../../src/app/(schedule)/schedule/[id]/page.tsx>) mostra agenda indisponível e não aceita booking.
 
 Rotas **com login, sem paywall**: `/subscribe`, `/checkout/success`, `/signin`, `/signup`.
 
@@ -117,14 +117,14 @@ Rotas **com paywall**: `/dashboard`, `/appointments`, `/availability`, `/setting
 
 Hoje o middleware em [`src/utils/supabase/middleware.ts`](../../src/utils/supabase/middleware.ts) só exige sessão. Passa a consultar a assinatura do usuário (RLS: cada um lê a própria linha).
 
-O link público não tem sessão do profissional. Por isso [`professionals`](../../README.md) ganha `user_id` (preenchido em [`src/app/(settings)/settings/action.ts`](../../src/app/(settings)/settings/action.ts)). A página de agenda, no server, resolve `professional.user_id` → `subscriptions` com client service role **só para esse check** (não vaza `stripe_*` no browser).
+O link público não tem sessão do profissional. Por isso [`professionals`](../../README.md) ganha `user_id` (preenchido em [`src/app/(settings)/settings/actions.ts`](<../../src/app/(settings)/settings/actions.ts>)). A página de agenda, no server, resolve `professional.user_id` → `subscriptions` com client service role **só para esse check** (não vaza `stripe_*` no browser).
 
 ## Dados (Supabase)
 
 Hoje só existem `professionals` e `appointments` ([README](../../README.md)). Não há billing. Tabela nova, fonte da verdade:
 
 - `subscriptions`: `user_id` (PK, `auth.users`), `stripe_customer_id`, `stripe_subscription_id`, `status`, `price_id`, `trial_ends_at`, `current_period_end`, timestamps
-- Trigger `on_auth_user_created`: insert com `status = 'trialing'` e `trial_ends_at = now() + 7 days` (signup atual em [`src/app/(auth)/signup/actions.tsx`](../../src/app/(auth)/signup/actions.tsx) não tem sessão confiável se o e-mail ainda não confirmou; trigger evita RLS quebrado)
+- Trigger `on_auth_user_created`: insert com `status = 'trialing'` e `trial_ends_at = now() + 7 days` (signup atual em [`src/app/(auth)/signup/actions.ts`](<../../src/app/(auth)/signup/actions.ts>) não tem sessão confiável se o e-mail ainda não confirmou; trigger evita RLS quebrado)
 - `professionals.user_id uuid unique` — liga o link público ao dono
 - RLS: usuário autenticado `SELECT` a própria subscription; writes só via service role (webhook)
 - SQL em [`sql/`](./sql) (mesmo padrão das tabelas atuais; o projeto não tem pasta de migrations)

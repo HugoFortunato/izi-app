@@ -1,8 +1,5 @@
 import { Header } from "@/components/header";
-import {
-  getPlanNavbarTag,
-  resolveSubscriptionAccess,
-} from "@/lib/billing";
+import { getPlanNavbarTag, resolveSubscriptionAccess } from "@/lib/billing";
 import { createClient } from "@/utils/supabase/server";
 
 export async function AppHeader() {

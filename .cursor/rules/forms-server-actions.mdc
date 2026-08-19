@@ -1,0 +1,20 @@
+---
+description: Forms com useActionState, formAction e arquivo actions.ts
+globs: "**/actions.ts,**/*form*.tsx,**/*dialog*.tsx"
+alwaysApply: false
+---
+
+# Forms e Server Actions
+
+1. `page.tsx` continua Server Component: busca dados e passa props.
+2. O form é Client Component (`"use client"`).
+3. A mutação vive em `src/app/<segmento>/actions.ts` com `"use server"`.
+4. Assinatura: `async function action(_prevState: State, formData: FormData): Promise<State>`
+5. No form: `const [state, formAction, isPending] = useActionState(action, initialState)`
+6. `<form action={formAction}>` — nunca `onSubmit` + `fetch` para gravar no banco.
+
+Nomeie **`actions.ts`** (plural). Não crie `action.ts` nem `actions.tsx`.
+
+Estado típico: `{ success: boolean; error?: string; message?: string }`.
+
+Use `isPending` no submit (disabled + spinner). Exiba `state.error` / `state.message` na UI.

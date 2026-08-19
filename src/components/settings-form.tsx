@@ -9,7 +9,7 @@ import { format } from "date-fns";
 
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { createActivity } from "@/app/(settings)/settings/action";
+import { createActivity } from "@/app/(settings)/settings/actions";
 import { Calendar } from "./ui/calendar";
 import { privateCalendarClassNames } from "@/components/private/styles";
 import { cn } from "@/lib/utils";

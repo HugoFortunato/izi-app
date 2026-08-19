@@ -4,6 +4,8 @@ export type SignInState = {
   error: string | null;
 };
 
+export type SignUpState = SignInState;
+
 export const initialState: SignInState = {
   success: false,
   message: null,

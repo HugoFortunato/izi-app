@@ -1,0 +1,15 @@
+---
+description: Acesso a dados com Supabase (server, admin, client)
+globs: "**/*.{ts,tsx}"
+alwaysApply: false
+---
+
+# Supabase
+
+- Server Components e Server Actions: `createClient()` de `@/utils/supabase/server`
+- Client Component: `@/utils/supabase/client` só para auth/realtime pontual — **não** para carga inicial
+- Service role: `createAdminClient()` **somente** em Route Handlers, webhooks ou actions que precisam bypass de RLS. Nunca importe no client.
+- Em código novo, prefira `.select("colunas")` em vez de `select("*")`
+- Após mutação: `revalidatePath` nas rotas afetadas
+- Auth na page: `getUser()` no servidor; se falhar, `redirect("/signin")`
+- Não logue e-mail, telefone, senha ou tokens

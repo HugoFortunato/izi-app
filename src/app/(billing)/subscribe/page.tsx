@@ -2,10 +2,7 @@ import { redirect } from "next/navigation";
 
 import PricingCard from "@/components/landing/pricing-card";
 import AuthShell from "@/components/auth/auth-shell";
-import {
-  getPlanNavbarTag,
-  resolveSubscriptionAccess,
-} from "@/lib/billing";
+import { getPlanNavbarTag, resolveSubscriptionAccess } from "@/lib/billing";
 import { createClient } from "@/utils/supabase/server";
 
 export default async function SubscribePage() {

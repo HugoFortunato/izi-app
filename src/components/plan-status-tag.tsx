@@ -7,11 +7,7 @@ const TAG_CLASS: Record<PlanNavbarTag, string> = {
   cancelado: "border-red-400/35 bg-red-400/10 text-red-200",
 };
 
-export default function PlanStatusTag({
-  tag,
-}: {
-  tag: PlanNavbarTag;
-}) {
+export default function PlanStatusTag({ tag }: { tag: PlanNavbarTag }) {
   return (
     <span
       className={cn(

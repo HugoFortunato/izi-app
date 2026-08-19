@@ -25,7 +25,7 @@ export async function createClient() {
               cookieStore.set(name, value, options)
             );
           } catch {
-            console.log("error");
+            // setAll from a Server Component can be ignored; middleware refreshes the session.
           }
         },
       },

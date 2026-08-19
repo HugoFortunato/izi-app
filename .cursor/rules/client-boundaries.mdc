@@ -1,0 +1,16 @@
+---
+description: "use client" mínimo, hooks em src/hooks, sem console.log
+globs: "**/*.{ts,tsx}"
+alwaysApply: false
+---
+
+# Client boundaries
+
+Marque `"use client"` **somente** se o arquivo usa state, effects, eventos, hooks ou APIs do browser.
+
+- `page.tsx` e `layout.tsx` permanecem Server Components
+- Extraia a parte interativa para `src/components/`
+- Lógica de UI reutilizável → `src/hooks/` (arquivo kebab-case, export `useXxx`)
+- Sem `console.log` / `console.info` / `console.debug`. `console.error` e `console.warn` ok
+- Reuse `src/components/ui/`; não reescreva primitives do shadcn
+- Componentes em PascalCase; arquivos em kebab-case
