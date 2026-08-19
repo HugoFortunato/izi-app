@@ -5,6 +5,8 @@ import { motion } from "framer-motion";
 
 import DigitRain from "@/components/landing/digit-rain";
 import HeroCalendar from "@/components/landing/hero-calendar";
+import PlanStatusTag from "@/components/plan-status-tag";
+import type { PlanNavbarTag } from "@/lib/billing";
 import { cn } from "@/lib/utils";
 
 export default function AuthShell({
@@ -14,6 +16,7 @@ export default function AuthShell({
   align = "center",
   wide = false,
   userName,
+  planTag,
   children,
 }: {
   kicker: string;
@@ -22,6 +25,7 @@ export default function AuthShell({
   align?: "center" | "start";
   wide?: boolean;
   userName?: string;
+  planTag?: PlanNavbarTag;
   children: React.ReactNode;
 }) {
   return (
@@ -34,6 +38,7 @@ export default function AuthShell({
           <div className="flex items-center gap-3 sm:gap-5">
             {userName ? (
               <p className="flex min-w-0 items-center gap-2" title={userName}>
+                {planTag ? <PlanStatusTag tag={planTag} /> : null}
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/10 font-mono text-[11px] text-zinc-200">
                   {userName.charAt(0).toUpperCase()}
                 </span>
@@ -41,6 +46,8 @@ export default function AuthShell({
                   {userName}
                 </span>
               </p>
+            ) : planTag ? (
+              <PlanStatusTag tag={planTag} />
             ) : null}
             <Link
               href="/"

@@ -2,6 +2,10 @@ import { redirect } from "next/navigation";
 
 import PricingCard from "@/components/landing/pricing-card";
 import AuthShell from "@/components/auth/auth-shell";
+import {
+  getPlanNavbarTag,
+  resolveSubscriptionAccess,
+} from "@/lib/billing";
 import { createClient } from "@/utils/supabase/server";
 
 export default async function SubscribePage() {
@@ -17,6 +21,16 @@ export default async function SubscribePage() {
     data.user.email?.split("@")[0] ||
     data.user.email;
 
+  const { data: subscription } = await supabase
+    .from("subscriptions")
+    .select("status, trial_ends_at, stripe_subscription_id, complimentary")
+    .eq("user_id", data.user.id)
+    .maybeSingle();
+
+  const planTag = getPlanNavbarTag(
+    resolveSubscriptionAccess(subscription, data.user.created_at)
+  );
+
   return (
     <AuthShell
       kicker="plano · assinar"
@@ -25,6 +39,7 @@ export default async function SubscribePage() {
       align="start"
       wide
       userName={userName}
+      planTag={planTag}
     >
       <div className="lg:hidden">
         <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-zinc-500">

@@ -161,7 +161,7 @@ src/
 │   │   ├── dashboard/              # Main dashboard    → /dashboard
 │   │   ├── availability/           # Manage time slots → /availability
 │   │   ├── appointments/           # View bookings     → /appointments
-│   │   └── change-password/        # Change password   → /change-password
+│   │   └── account/                # Account actions (modal)
 │   │
 │   ├── (schedule)/
 │   │   └── schedule/[id]/          # Public booking    → /schedule/:id

@@ -48,6 +48,47 @@ export function hasActiveAccess(
   return false;
 }
 
+export type PlanNavbarTag = "teste" | "ativo" | "cancelado";
+
+export function resolveSubscriptionAccess(
+  subscription: SubscriptionAccess | null | undefined,
+  userCreatedAt?: string | null
+): SubscriptionAccess | null {
+  if (subscription) {
+    return subscription;
+  }
+
+  if (!userCreatedAt) {
+    return null;
+  }
+
+  return {
+    status: "trialing",
+    trial_ends_at: trialEndsAtFromCreatedAt(userCreatedAt),
+    stripe_subscription_id: null,
+    complimentary: false,
+  };
+}
+
+export function getPlanNavbarTag(
+  subscription: SubscriptionAccess | null | undefined,
+  now: Date = new Date()
+): PlanNavbarTag {
+  if (!subscription) {
+    return "cancelado";
+  }
+
+  if (subscription.complimentary || subscription.status === "active") {
+    return "ativo";
+  }
+
+  if (hasActiveAccess(subscription, now)) {
+    return "teste";
+  }
+
+  return "cancelado";
+}
+
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
 export function getTrialDurationMs(): number {

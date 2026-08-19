@@ -1,31 +1,38 @@
 "use client";
 
+import { useActionState, useEffect } from "react";
+import { AlertCircle } from "lucide-react";
+import { toast } from "sonner";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   changePassword,
-  ChangePasswordState,
-} from "@/app/(private)/change-password/actions";
-import { useActionState } from "react";
-import { AlertCircle, CheckCircle } from "lucide-react";
+  type AccountFormState,
+} from "@/app/(private)/account/actions";
 import {
   authErrorClass,
   authInputClass,
   authLabelClass,
   authPrimaryButtonClass,
-  authSuccessClass,
 } from "@/components/auth/styles";
 
-const initialState: ChangePasswordState = {
+const initialState: AccountFormState = {
   success: false,
 };
 
 export default function ChangePasswordForm() {
   const [state, formAction, isPending] = useActionState<
-    ChangePasswordState,
+    AccountFormState,
     FormData
   >(changePassword, initialState);
+
+  useEffect(() => {
+    if (state.success && state.message) {
+      toast.success("Senha alterada", { description: state.message });
+    }
+  }, [state.message, state.success]);
 
   return (
     <form action={formAction} className="space-y-4">
@@ -80,13 +87,6 @@ export default function ChangePasswordForm() {
         <div className={authErrorClass}>
           <AlertCircle className="h-4 w-4" />
           <span>{state.error}</span>
-        </div>
-      )}
-
-      {state.success && state.message && (
-        <div className={authSuccessClass}>
-          <CheckCircle className="h-4 w-4" />
-          <span>{state.message}</span>
         </div>
       )}
 

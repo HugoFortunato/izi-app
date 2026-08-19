@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { LogOut, ArrowLeft, KeyRound } from "lucide-react";
+import { useState } from "react";
+import { LogOut, ArrowLeft, Settings2 } from "lucide-react";
 import { useRouter, usePathname } from "next/navigation";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -12,11 +13,18 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import AccountSettingsDialog from "@/components/account-settings-dialog";
+import PlanStatusTag from "@/components/plan-status-tag";
+import type { PlanNavbarTag } from "@/lib/billing";
 import { cn } from "@/lib/utils";
 import { logout } from "@/app/logout/actions";
 
 interface HeaderProps {
   userAvatar?: string;
+  userEmail?: string;
+  userPhone?: string;
+  canManagePlan?: boolean;
+  planTag?: Exclude<PlanNavbarTag, "cancelado">;
 }
 
 const NAV = [
@@ -25,9 +33,16 @@ const NAV = [
   { href: "/availability", label: "Disponibilidade" },
 ];
 
-export function Header({ userAvatar }: HeaderProps) {
+export function Header({
+  userAvatar,
+  userEmail,
+  userPhone,
+  canManagePlan = false,
+  planTag,
+}: HeaderProps) {
   const router = useRouter();
   const pathname = usePathname();
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const handleLogout = async () => {
     document.cookie =
@@ -44,6 +59,7 @@ export function Header({ userAvatar }: HeaderProps) {
   const showBackButton = pathname !== "/dashboard";
 
   return (
+    <>
     <header className="sticky top-0 z-40 border-b border-white/5 bg-[#09090b]/80 backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
         <div className="flex items-center gap-4">
@@ -78,7 +94,8 @@ export function Header({ userAvatar }: HeaderProps) {
           </nav>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
+          {planTag ? <PlanStatusTag tag={planTag} /> : null}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
@@ -101,14 +118,12 @@ export function Header({ userAvatar }: HeaderProps) {
               align="end"
               className="min-w-44 border-white/10 bg-[#09090b] text-zinc-100"
             >
-              <DropdownMenuItem asChild>
-                <Link
-                  href="/change-password"
-                  className="cursor-pointer focus:bg-white/10 focus:text-zinc-100"
-                >
-                  <KeyRound className="h-4 w-4" />
-                  Alterar senha
-                </Link>
+              <DropdownMenuItem
+                onSelect={() => setSettingsOpen(true)}
+                className="cursor-pointer focus:bg-white/10 focus:text-zinc-100"
+              >
+                <Settings2 className="h-4 w-4" />
+                Configurações da conta
               </DropdownMenuItem>
               <DropdownMenuSeparator className="bg-white/10" />
               <DropdownMenuItem
@@ -125,5 +140,14 @@ export function Header({ userAvatar }: HeaderProps) {
         </div>
       </div>
     </header>
+    <AccountSettingsDialog
+      open={settingsOpen}
+      onOpenChange={setSettingsOpen}
+      userName={userName}
+      email={userEmail}
+      phone={userPhone}
+      canManagePlan={canManagePlan}
+    />
+    </>
   );
 }

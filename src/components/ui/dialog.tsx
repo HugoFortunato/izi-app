@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -92,6 +93,11 @@ interface DialogContentProps {
 function DialogContent({ children, className, onClose }: DialogContentProps) {
   const { open, setOpen } = useDialog();
   const contentRef = useRef<HTMLDivElement>(null);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     const handleEscape = (event: KeyboardEvent) => {
@@ -124,18 +130,18 @@ function DialogContent({ children, className, onClose }: DialogContentProps) {
     onClose?.();
   };
 
-  if (!open) return null;
+  if (!open || !mounted) return null;
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm animate-in fade-in-0"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm animate-in fade-in-0"
       onClick={handleOverlayClick}
     >
       <div
         ref={contentRef}
         tabIndex={-1}
         className={cn(
-          "relative z-50 mx-4 w-full max-w-lg rounded-2xl border border-white/10 bg-[#09090b] text-zinc-100 shadow-[0_30px_80px_rgba(0,0,0,0.55)] [color-scheme:dark]",
+          "relative z-50 w-full max-w-lg rounded-2xl border border-white/10 bg-[#09090b] text-zinc-100 shadow-[0_30px_80px_rgba(0,0,0,0.55)] [color-scheme:dark]",
           "animate-in fade-in-0 zoom-in-95 duration-200",
           "max-h-[90vh] overflow-y-auto",
           className
@@ -145,7 +151,7 @@ function DialogContent({ children, className, onClose }: DialogContentProps) {
         <Button
           variant="ghost"
           size="sm"
-          className="absolute right-2 top-2 h-6 w-6 rounded-full p-0 text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
+          className="absolute right-2 top-2 z-10 h-6 w-6 rounded-full p-0 text-zinc-400 hover:bg-white/10 hover:text-zinc-100"
           onClick={handleClose}
         >
           <X className="h-4 w-4" />
@@ -153,7 +159,8 @@ function DialogContent({ children, className, onClose }: DialogContentProps) {
         </Button>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 

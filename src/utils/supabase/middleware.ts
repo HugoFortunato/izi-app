@@ -51,7 +51,6 @@ export async function updateSession(request: NextRequest) {
     pathname.startsWith("/dashboard") ||
     pathname.startsWith("/appointments") ||
     pathname.startsWith("/availability") ||
-    pathname.startsWith("/change-password") ||
     pathname.startsWith("/settings");
 
   if (!user && isProtectedPath) {

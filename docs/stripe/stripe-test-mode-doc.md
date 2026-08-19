@@ -96,7 +96,7 @@ flowchart TD
 
 Pontos para analisar:
 
-- **Onde na UI.** Item **Gerenciar plano** no dropdown do avatar (junto de Alterar senha). Só se existir `stripe_customer_id` e a conta **não** for complimentary. Trial de 7 dias sem cartão não vê o item.
+- **Onde na UI.** Dropdown do avatar → **Configurações da conta** → aba **Cancelar assinatura**. Só chama o portal se existir `stripe_customer_id` e a conta **não** for complimentary. Trial de 7 dias sem cartão vê só um aviso. Detalhe da tela: [`docs/account/account-settings.md`](../account/account-settings.md).
 - **BFF.** `POST /api/billing/portal` autenticado: `stripe.billingPortal.sessions.create` com `customer` + `return_url` `/dashboard`. Mesmo padrão do checkout: secret key só no server.
 - **Portal na Stripe (manual).** Settings → Billing → Customer portal: ligar e permitir cancelar. Preferência: **no fim do período já pago**, não na hora.
 - **Acesso até o mês acabar.** Enquanto `status` continuar `active`, `hasActiveAccess` segue liberando painel e link público. Quando vier `deleted` / `canceled`, middleware manda para `/subscribe` e a agenda pública para de aceitar marcação.
@@ -111,7 +111,7 @@ Acesso liberado se **qualquer** um for verdadeiro:
 
 Caso contrário: rotas privadas redirecionam para `/subscribe`; [`src/app/(schedule)/schedule/[id]/page.tsx`](../../src/app/(schedule)/schedule/[id]/page.tsx) mostra agenda indisponível e não aceita booking.
 
-Rotas **com login, sem paywall**: `/subscribe`, `/checkout/success`, `/change-password`, `/signin`, `/signup`.
+Rotas **com login, sem paywall**: `/subscribe`, `/checkout/success`, `/signin`, `/signup`.
 
 Rotas **com paywall**: `/dashboard`, `/appointments`, `/availability`, `/settings`.
 

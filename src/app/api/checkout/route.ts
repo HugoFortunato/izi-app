@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
+import type Stripe from "stripe";
 
 import { hasActiveAccess } from "@/lib/billing";
 import { getAppUrl, getStripe, getStripePriceId } from "@/lib/stripe";
+import { createAdminClient } from "@/utils/supabase/admin";
 import { createClient } from "@/utils/supabase/server";
 
 export const runtime = "nodejs";
@@ -47,6 +49,11 @@ export async function POST() {
     const stripe = getStripe();
     const priceId = getStripePriceId();
     const appUrl = getAppUrl();
+    const customerId = await reusableStripeCustomerId(
+      stripe,
+      user.id,
+      subscription?.stripe_customer_id
+    );
 
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
@@ -58,8 +65,8 @@ export async function POST() {
       subscription_data: {
         metadata: { user_id: user.id },
       },
-      ...(subscription?.stripe_customer_id
-        ? { customer: subscription.stripe_customer_id }
+      ...(customerId
+        ? { customer: customerId }
         : { customer_email: user.email ?? undefined }),
     });
 
@@ -80,3 +87,37 @@ export async function POST() {
     );
   }
 }
+
+async function reusableStripeCustomerId(
+  stripe: Stripe,
+  userId: string,
+  customerId: string | null | undefined
+): Promise<string | null> {
+  if (!customerId) {
+    return null;
+  }
+
+  try {
+    const customer = await stripe.customers.retrieve(customerId);
+
+    if ("deleted" in customer && customer.deleted) {
+      throw new Error("deleted");
+    }
+
+    return customer.id;
+  } catch {
+    const admin = createAdminClient();
+
+    await admin
+      .from("subscriptions")
+      .update({
+        stripe_customer_id: null,
+        stripe_subscription_id: null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("user_id", userId);
+
+    return null;
+  }
+}
+
