@@ -58,7 +58,8 @@ export default function SignUpForm() {
           Criar conta
         </h2>
         <p className="mt-2 text-zinc-400">
-          Cadastre-se para começar a gerenciar seus agendamentos
+          Cadastre-se para começar a gerenciar seus agendamentos. Após o
+          cadastro, enviamos um e-mail de confirmação.
         </p>
       </div>
 

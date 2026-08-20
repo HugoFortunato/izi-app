@@ -13,6 +13,7 @@ export default function AuthShell({
   kicker,
   title,
   description,
+  note,
   align = "center",
   wide = false,
   userName,
@@ -22,6 +23,7 @@ export default function AuthShell({
   kicker: string;
   title: string;
   description: string;
+  note?: string;
   align?: "center" | "start";
   wide?: boolean;
   userName?: string;
@@ -77,6 +79,11 @@ export default function AuthShell({
             <p className="mt-3 max-w-md text-base leading-relaxed text-zinc-400">
               {description}
             </p>
+            {note ? (
+              <p className="mt-4 max-w-md border-l border-amber-200/40 pl-3 font-mono text-xs leading-relaxed text-zinc-400">
+                {note}
+              </p>
+            ) : null}
           </motion.div>
           <div className="relative z-10 mt-4 flex min-h-0 flex-1 items-end justify-center overflow-hidden">
             <HeroCalendar size="auth" />
