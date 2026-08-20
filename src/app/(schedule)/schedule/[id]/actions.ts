@@ -1,9 +1,15 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { professionalAcceptsBookings } from "@/lib/subscription-access";
-import { getAppUrl } from "@/lib/app-url";
+import {
+  buildBookingWhatsAppMessage,
+  buildWhatsAppUrl,
+  getAppointmentManageUrl,
+  toWhatsAppPhoneDigits,
+} from "@/lib/whatsapp-messages";
 
 export type ScheduleState =
   | {
@@ -11,16 +17,38 @@ export type ScheduleState =
       error?: undefined;
       whatsappUrl?: string;
       appointmentId?: number;
+      message?: string;
     }
   | { success?: false; error: string };
+
+async function getProfessionalOwnerPhone(
+  userId: string | null | undefined
+): Promise<string | null> {
+  if (!userId) {
+    return null;
+  }
+
+  try {
+    const admin = createAdminClient();
+    const { data, error } = await admin.auth.admin.getUserById(userId);
+
+    if (error || !data.user) {
+      return null;
+    }
+
+    return toWhatsAppPhoneDigits(
+      (data.user.user_metadata?.phone as string | undefined) ?? null
+    );
+  } catch {
+    return null;
+  }
+}
 
 export async function doSchedule(
   _prevState: ScheduleState,
   formData: FormData
 ): Promise<ScheduleState> {
   const supabase = await createClient();
-
-  const { data } = await supabase.auth.getUser();
 
   const date = formData.get("date") as string;
   const time = formData.get("time") as string;
@@ -49,11 +77,11 @@ export async function doSchedule(
 
   const { data: existingAppointment } = await supabase
     .from("appointments")
-    .select("*")
+    .select("id")
     .eq("professional_id", professional_id)
     .eq("date", date)
     .eq("time", time)
-    .single();
+    .maybeSingle();
 
   if (existingAppointment) {
     return { error: "Horário indisponível. Por favor, escolha outro horário." };
@@ -77,20 +105,22 @@ export async function doSchedule(
   }
 
   const appointmentId = inserted.id as number;
-  const rescheduleUrl = `${getAppUrl()}/schedule/${professional_id}?reagendar=${appointmentId}`;
+  const manageUrl = getAppointmentManageUrl(professional_id, appointmentId);
+  const message = buildBookingWhatsAppMessage({
+    date,
+    time,
+    reason,
+    appointmentId,
+    manageUrl,
+  });
 
-  const dateObj = new Date(date);
-  const day = String(dateObj.getDate()).padStart(2, "0");
-  const month = String(dateObj.getMonth() + 1).padStart(2, "0");
-  const formattedDate = `${day}/${month}`;
+  const professionalPhone = await getProfessionalOwnerPhone(
+    professional?.user_id
+  );
 
-  const message = `Olá! Estou agendando meu horário para o dia ${formattedDate} às ${time}.${reason ? ` Motivo: ${reason}` : ""} (ID: ${appointmentId}). Para reagendar: ${rescheduleUrl}`;
-
-  const professionalPhone =
-    `55${data.user?.user_metadata?.phone?.replace(/\D/g, "") || "5511989333434"}` ||
-    "5511989333434";
-
-  const whatsappUrl = `https://wa.me/${professionalPhone}?text=${encodeURIComponent(message)}`;
+  const whatsappUrl = professionalPhone
+    ? buildWhatsAppUrl(professionalPhone, message)
+    : undefined;
 
   return { success: true, whatsappUrl, appointmentId };
 }
@@ -156,5 +186,47 @@ export async function doReschedule(
     return { error: "Não foi possível reagendar. Tente novamente." };
   }
 
-  return { success: true };
+  revalidatePath("/appointments");
+  revalidatePath("/dashboard");
+
+  return { success: true, message: "Horário reagendado." };
+}
+
+export async function doCancelAppointment(
+  _prevState: ScheduleState,
+  formData: FormData
+): Promise<ScheduleState> {
+  const appointmentId = (formData.get("appointment_id") as string)?.trim();
+  const professional_id = formData.get("professional_id") as string;
+
+  if (!appointmentId || !professional_id) {
+    return { error: "Informe o código do agendamento." };
+  }
+
+  const admin = createAdminClient();
+
+  const { data: appointment } = await admin
+    .from("appointments")
+    .select("id, professional_id")
+    .eq("id", appointmentId)
+    .maybeSingle();
+
+  if (!appointment || appointment.professional_id !== professional_id) {
+    return { error: "Agendamento não encontrado." };
+  }
+
+  const { error } = await admin
+    .from("appointments")
+    .delete()
+    .eq("id", appointmentId)
+    .eq("professional_id", professional_id);
+
+  if (error) {
+    return { error: "Não foi possível cancelar. Tente novamente." };
+  }
+
+  revalidatePath("/appointments");
+  revalidatePath("/dashboard");
+
+  return { success: true, message: "Agendamento cancelado." };
 }

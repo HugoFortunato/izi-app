@@ -9,8 +9,9 @@ import {
   authPrimaryButtonClass,
   authSecondaryButtonClass,
 } from "@/components/auth/styles";
-import ScheduleForm, { ProfessionalData } from "@/components/schedule-form";
-import { getAppUrl } from "@/lib/app-url";
+import { ProfessionalData } from "@/components/schedule-form";
+import ManageAppointment from "@/components/manage-appointment";
+import { getAppointmentManageUrl } from "@/lib/whatsapp-messages";
 
 export default function ScheduleConfirmation({
   professionalId,
@@ -26,23 +27,22 @@ export default function ScheduleConfirmation({
   time: string;
   weekday: string;
 }) {
-  const [isRescheduling, setIsRescheduling] = useState(false);
+  const [managing, setManaging] = useState(false);
 
   const professionalName = professionalData?.name || "o profissional";
   const formattedDate = date
     ? date.split("-").reverse().join("/").slice(0, 5)
     : "";
-  const rescheduleUrl = appointmentId
-    ? `${getAppUrl()}/schedule/${professionalId}?reagendar=${appointmentId}`
+  const manageUrl = appointmentId
+    ? getAppointmentManageUrl(professionalId, appointmentId)
     : "";
 
-  if (isRescheduling) {
+  if (managing && appointmentId) {
     return (
-      <ScheduleForm
+      <ManageAppointment
         professionalId={professionalId}
         professionalData={professionalData}
-        mode="reschedule"
-        initialAppointmentId={appointmentId}
+        appointmentId={appointmentId}
       />
     );
   }
@@ -77,20 +77,20 @@ export default function ScheduleConfirmation({
         {appointmentId && (
           <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
             <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-zinc-500">
-              ID do agendamento
+              Código do agendamento
             </p>
             <p className="mt-3 font-mono text-2xl tracking-tight text-zinc-100">
               {appointmentId}
             </p>
             <p className="mt-2 text-sm text-zinc-500">
-              Guarde este ID caso precise reagendar.
+              Use este código ou o link abaixo para reagendar ou cancelar.
             </p>
-            {rescheduleUrl ? (
+            {manageUrl ? (
               <a
-                href={rescheduleUrl}
+                href={manageUrl}
                 className="mt-3 block break-all font-mono text-xs text-zinc-400 underline decoration-white/20 underline-offset-4 hover:text-zinc-100"
               >
-                {rescheduleUrl}
+                {manageUrl}
               </a>
             ) : null}
           </section>
@@ -98,14 +98,14 @@ export default function ScheduleConfirmation({
 
         <div className="space-y-3">
           <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-zinc-500">
-            Deseja reagendar?
+            Precisa mudar?
           </p>
           <Button
             type="button"
             className={authPrimaryButtonClass}
-            onClick={() => setIsRescheduling(true)}
+            onClick={() => setManaging(true)}
           >
-            Sim, reagendar
+            Reagendar ou cancelar
           </Button>
           <Button
             type="button"
@@ -113,7 +113,7 @@ export default function ScheduleConfirmation({
             className={authSecondaryButtonClass}
             onClick={() => window.close()}
           >
-            Não, obrigado
+            Fechar
           </Button>
         </div>
       </div>

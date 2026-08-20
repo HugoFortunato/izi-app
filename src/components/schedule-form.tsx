@@ -335,7 +335,7 @@ export default function ScheduleForm({
               type="text"
               value={form.appointmentId}
               onChange={(e) => handleChange("appointmentId", e.target.value)}
-              placeholder="ID enviado pelo WhatsApp"
+              placeholder="Código do agendamento"
               className={authInputClass}
             />
           </section>

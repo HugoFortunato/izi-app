@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 
 import ScheduleForm from "@/components/schedule-form";
+import ManageAppointment from "@/components/manage-appointment";
 import { professionalAcceptsBookings } from "@/lib/subscription-access";
 import { getPublicProfessional } from "@/lib/professionals-public";
 import { createClient } from "@/utils/supabase/server";
+import { createAdminClient } from "@/utils/supabase/admin";
 
 interface PageProps {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ reagendar?: string }>;
+  searchParams: Promise<{ gestao?: string; reagendar?: string }>;
 }
 
 export async function generateMetadata({
@@ -34,7 +36,7 @@ export default async function SchedulePage({
 }: PageProps) {
   const supabase = await createClient();
   const { id } = await params;
-  const { reagendar } = await searchParams;
+  const { gestao, reagendar } = await searchParams;
 
   const { data } = await supabase
     .from("professionals")
@@ -62,6 +64,42 @@ export default async function SchedulePage({
           </p>
         </div>
       </div>
+    );
+  }
+
+  if (gestao) {
+    const admin = createAdminClient();
+    const { data: appointment } = await admin
+      .from("appointments")
+      .select("id")
+      .eq("id", gestao)
+      .eq("professional_id", id)
+      .maybeSingle();
+
+    if (!appointment) {
+      return (
+        <div className="flex min-h-dvh items-center justify-center px-4">
+          <div className="max-w-md text-center">
+            <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-zinc-500">
+              agenda · gestão
+            </p>
+            <h1 className="mt-4 text-3xl font-medium tracking-tight text-zinc-100">
+              Agendamento não encontrado.
+            </h1>
+            <p className="mt-3 text-zinc-400">
+              Confira o código no WhatsApp ou peça um novo link ao profissional.
+            </p>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <ManageAppointment
+        professionalId={id}
+        professionalData={data}
+        appointmentId={gestao}
+      />
     );
   }
 

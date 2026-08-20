@@ -9,15 +9,31 @@ import { format } from "date-fns";
 
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { createActivity } from "@/app/(settings)/settings/actions";
 import { Calendar } from "./ui/calendar";
 import { privateCalendarClassNames } from "@/components/private/styles";
 import { cn } from "@/lib/utils";
 import {
   authErrorClass,
+  authLabelClass,
   authPrimaryButtonClass,
   authSecondaryButtonClass,
 } from "@/components/auth/styles";
+import {
+  DEFAULT_SLOT_INTERVAL,
+  DEFAULT_WORKDAY_END,
+  DEFAULT_WORKDAY_START,
+  generateTimeSlots,
+  SLOT_INTERVAL_OPTIONS,
+  WORKDAY_TIME_OPTIONS,
+} from "@/lib/time-slots";
 
 function getBusinessDaysUntilEndDate(endDate?: Date): Array<{
   display: string;
@@ -57,28 +73,6 @@ function getBusinessDaysUntilEndDate(endDate?: Date): Array<{
   return result;
 }
 
-const TIMES = [
-  "08:00",
-  "08:40",
-  "09:20",
-  "10:00",
-  "10:40",
-  "11:20",
-  "12:00",
-  "12:40",
-  "13:20",
-  "14:00",
-  "14:40",
-  "15:20",
-  "16:00",
-  "16:40",
-  "17:20",
-  "18:00",
-  "18:40",
-  "19:20",
-  "20:00",
-];
-
 export type SupabaseUserResponse = {
   user: {
     email: string;
@@ -103,6 +97,14 @@ const chipClass = (selected: boolean) =>
       : "border-white/15 bg-white/[0.04] text-zinc-200 hover:bg-white/10 hover:text-zinc-100"
   );
 
+const workdaySelectTriggerClass =
+  "mt-1 h-11 w-full rounded-xl border-white/10 bg-white/[0.04] text-zinc-100 shadow-none focus:ring-white/15";
+
+const workdaySelectContentClass = "border-white/10 bg-[#09090b] text-zinc-100";
+
+const workdaySelectItemClass =
+  "cursor-pointer focus:bg-white/10 focus:text-zinc-100";
+
 export default function SettingsForm({
   professionalData,
 }: {
@@ -114,10 +116,26 @@ export default function SettingsForm({
   const [availableDays, setAvailableDays] = useState<AvailableDays>({});
   const [endDate, setEndDate] = useState<Date | undefined>(undefined);
   const [activeDay, setActiveDay] = useState<DayKey | null>(null);
+  const [workdayStart, setWorkdayStart] = useState(DEFAULT_WORKDAY_START);
+  const [workdayEnd, setWorkdayEnd] = useState(DEFAULT_WORKDAY_END);
+  const [slotInterval, setSlotInterval] = useState(DEFAULT_SLOT_INTERVAL);
 
   const AVAILABLE_DATES = getBusinessDaysUntilEndDate(endDate);
   const selectedDayKeys = Object.keys(availableDays);
   const currentDay = activeDay && availableDays[activeDay] ? activeDay : null;
+
+  const generatedSlots = generateTimeSlots(
+    workdayStart,
+    workdayEnd,
+    slotInterval
+  );
+
+  const applySlotsToDay = (day: DayKey, slots: string[]) => {
+    setAvailableDays((prev) => ({
+      ...prev,
+      [day]: [...slots],
+    }));
+  };
 
   const handleEndDateSelect = (selectedDate?: Date) => {
     if (!selectedDate) {
@@ -145,7 +163,7 @@ export default function SettingsForm({
   const addDay = (day: DayKey) => {
     setAvailableDays((prev) => ({
       ...prev,
-      [day]: prev[day] || [],
+      [day]: prev[day] || [...generatedSlots],
     }));
     setActiveDay(day);
   };
@@ -164,9 +182,30 @@ export default function SettingsForm({
       const times = prev[day] || [];
       const updated = times.includes(time)
         ? times.filter((t) => t !== time)
-        : [...times, time];
+        : [...times, time].sort();
       return { ...prev, [day]: updated };
     });
+  };
+
+  const regenerateCurrentDay = () => {
+    if (!currentDay) return;
+
+    if (generatedSlots.length === 0) {
+      toast.error("Ajuste início, fim e intervalo para gerar horários.");
+      return;
+    }
+
+    applySlotsToDay(currentDay, generatedSlots);
+    toast.success("Horários gerados para este dia");
+  };
+
+  const handleWorkdayChange = (
+    field: "start" | "end" | "interval",
+    value: string
+  ) => {
+    if (field === "start") setWorkdayStart(value);
+    if (field === "end") setWorkdayEnd(value);
+    if (field === "interval") setSlotInterval(Number(value));
   };
 
   const replicateTimes = () => {
@@ -201,10 +240,17 @@ export default function SettingsForm({
     }
 
     startTransition(async () => {
+      const normalizedDays = Object.fromEntries(
+        Object.entries(availableDays).map(([day, times]) => [
+          day,
+          (times ?? []).filter((time) => generatedSlots.includes(time)),
+        ])
+      ) as Record<string, string[]>;
+
       const activityResponse = await createActivity({
         name: professionalData.user.user_metadata.username,
         email: professionalData.user.email,
-        available_days: availableDays as Record<string, string[]>,
+        available_days: normalizedDays,
       });
 
       if (activityResponse.success && activityResponse.data) {
@@ -227,8 +273,8 @@ export default function SettingsForm({
           Monte sua disponibilidade
         </h1>
         <p className="mt-2 max-w-xl text-zinc-400">
-          Escolha até quando a agenda vale, marque os dias e os horários. O
-          cliente só vê o que você liberar.
+          Escolha até quando a agenda vale, marque os dias, defina a jornada e o
+          intervalo entre atendimentos. O cliente só vê o que você liberar.
         </p>
       </div>
 
@@ -303,67 +349,184 @@ export default function SettingsForm({
               </div>
 
               {selectedDayKeys.length > 0 && (
-                <div>
-                  <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-zinc-500">
-                    03 · horários
-                  </p>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {selectedDayKeys.map((day) => (
-                      <Button
-                        key={day}
-                        type="button"
-                        size="sm"
-                        className={chipClass(currentDay === day)}
-                        onClick={() => setActiveDay(day)}
-                      >
-                        {day}
-                        <span className="font-mono text-[10px] opacity-60">
-                          {availableDays[day]?.length ?? 0}
-                        </span>
-                      </Button>
-                    ))}
+                <div className="space-y-6">
+                  <div>
+                    <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-zinc-500">
+                      03 · jornada
+                    </p>
+                    <p className="mt-2 text-sm text-zinc-400">
+                      Início e fim do dia de trabalho, e quanto dura cada
+                      atendimento. Os horários são gerados nessa janela.
+                    </p>
+                    <div className="mt-4 grid gap-4 sm:grid-cols-3">
+                      <div>
+                        <Label className={authLabelClass}>Início</Label>
+                        <Select
+                          value={workdayStart}
+                          onValueChange={(value) =>
+                            handleWorkdayChange("start", value)
+                          }
+                        >
+                          <SelectTrigger className={workdaySelectTriggerClass}>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent className={workdaySelectContentClass}>
+                            {WORKDAY_TIME_OPTIONS.map((time) => (
+                              <SelectItem
+                                key={time}
+                                value={time}
+                                className={workdaySelectItemClass}
+                              >
+                                {time}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div>
+                        <Label className={authLabelClass}>Fim</Label>
+                        <Select
+                          value={workdayEnd}
+                          onValueChange={(value) =>
+                            handleWorkdayChange("end", value)
+                          }
+                        >
+                          <SelectTrigger className={workdaySelectTriggerClass}>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent className={workdaySelectContentClass}>
+                            {WORKDAY_TIME_OPTIONS.map((time) => (
+                              <SelectItem
+                                key={time}
+                                value={time}
+                                className={workdaySelectItemClass}
+                              >
+                                {time}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div>
+                        <Label className={authLabelClass}>Intervalo</Label>
+                        <Select
+                          value={String(slotInterval)}
+                          onValueChange={(value) =>
+                            handleWorkdayChange("interval", value)
+                          }
+                        >
+                          <SelectTrigger className={workdaySelectTriggerClass}>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent className={workdaySelectContentClass}>
+                            {SLOT_INTERVAL_OPTIONS.map((option) => (
+                              <SelectItem
+                                key={option.value}
+                                value={String(option.value)}
+                                className={workdaySelectItemClass}
+                              >
+                                {option.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                    {generatedSlots.length === 0 ? (
+                      <p className="mt-3 font-mono text-xs text-amber-200/90">
+                        O fim precisa ser depois do início, com intervalo que
+                        caiba na jornada.
+                      </p>
+                    ) : (
+                      <p className="mt-3 font-mono text-xs text-zinc-500">
+                        {generatedSlots.length} horário
+                        {generatedSlots.length === 1 ? "" : "s"} ·{" "}
+                        {generatedSlots[0]} →{" "}
+                        {generatedSlots[generatedSlots.length - 1]}
+                      </p>
+                    )}
                   </div>
 
-                  {currentDay ? (
-                    <>
-                      <p className="mt-4 text-sm text-zinc-400">
-                        Horários para {currentDay}
-                      </p>
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        {TIMES.map((time) => {
-                          const selected =
-                            availableDays[currentDay]?.includes(time);
-                          return (
-                            <Button
-                              key={time}
-                              type="button"
-                              size="sm"
-                              className={chipClass(Boolean(selected))}
-                              onClick={() => toggleTime(currentDay, time)}
-                            >
-                              {time}
-                            </Button>
-                          );
-                        })}
-                      </div>
-                      {selectedDayKeys.length > 1 && (
-                        <Button
-                          type="button"
-                          className={cn(
-                            "mt-4 w-auto px-4",
-                            authSecondaryButtonClass
-                          )}
-                          onClick={replicateTimes}
-                        >
-                          Usar estes horários em todos os dias
-                        </Button>
-                      )}
-                    </>
-                  ) : (
-                    <p className="mt-4 text-sm text-zinc-500">
-                      Escolha um dia acima para marcar os horários.
+                  <div>
+                    <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-zinc-500">
+                      04 · horários
                     </p>
-                  )}
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {selectedDayKeys.map((day) => (
+                        <Button
+                          key={day}
+                          type="button"
+                          size="sm"
+                          className={chipClass(currentDay === day)}
+                          onClick={() => setActiveDay(day)}
+                        >
+                          {day}
+                          <span className="font-mono text-[10px] opacity-60">
+                            {
+                              (availableDays[day] ?? []).filter((time) =>
+                                generatedSlots.includes(time)
+                              ).length
+                            }
+                          </span>
+                        </Button>
+                      ))}
+                    </div>
+
+                    {currentDay ? (
+                      <>
+                        <p className="mt-4 text-sm text-zinc-400">
+                          Horários para {currentDay}. Desmarque o que não quiser
+                          atender.
+                        </p>
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          {generatedSlots.map((time) => {
+                            const selected =
+                              availableDays[currentDay]?.includes(time);
+                            return (
+                              <Button
+                                key={time}
+                                type="button"
+                                size="sm"
+                                className={chipClass(Boolean(selected))}
+                                onClick={() => toggleTime(currentDay, time)}
+                              >
+                                {time}
+                              </Button>
+                            );
+                          })}
+                        </div>
+                        <div className="mt-4 flex flex-wrap gap-2">
+                          <Button
+                            type="button"
+                            className={cn(
+                              "w-auto px-4",
+                              authSecondaryButtonClass
+                            )}
+                            onClick={regenerateCurrentDay}
+                            disabled={generatedSlots.length === 0}
+                          >
+                            Gerar horários neste dia
+                          </Button>
+                          {selectedDayKeys.length > 1 && (
+                            <Button
+                              type="button"
+                              className={cn(
+                                "w-auto px-4",
+                                authSecondaryButtonClass
+                              )}
+                              onClick={replicateTimes}
+                            >
+                              Usar estes horários em todos os dias
+                            </Button>
+                          )}
+                        </div>
+                      </>
+                    ) : (
+                      <p className="mt-4 text-sm text-zinc-500">
+                        Escolha um dia acima para marcar os horários.
+                      </p>
+                    )}
+                  </div>
                 </div>
               )}
             </div>
