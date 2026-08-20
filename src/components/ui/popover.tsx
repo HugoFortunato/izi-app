@@ -117,7 +117,8 @@ function PopoverContent({
   const alignClass = {
     start: "left-0",
     center: "left-1/2 -translate-x-1/2",
-    end: "right-0",
+    // On narrow screens, prefer left so wide content (e.g. Calendar) stays in view.
+    end: "left-0 right-auto sm:left-auto sm:right-0",
   }[align];
 
   return (
@@ -125,7 +126,7 @@ function PopoverContent({
       ref={contentRef}
       style={{ marginTop: sideOffset }}
       className={cn(
-        "absolute z-50 w-auto rounded-xl border border-white/10 bg-[#09090b] p-4 text-zinc-100 shadow-md",
+        "absolute z-50 w-auto max-w-[calc(100vw-2rem)] rounded-xl border border-white/10 bg-[#09090b] p-4 text-zinc-100 shadow-md",
         "animate-in fade-in-0 zoom-in-95",
         alignClass,
         className

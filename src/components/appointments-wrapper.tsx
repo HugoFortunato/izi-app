@@ -220,7 +220,7 @@ export default function AppointmentsWrapper({
             </PopoverTrigger>
             <PopoverContent
               className="w-auto border-white/10 bg-[#09090b] p-0"
-              align="end"
+              align="start"
             >
               <Calendar
                 fromDate={new Date()}
