@@ -16,6 +16,7 @@ import {
   doReschedule,
 } from "@/app/(schedule)/schedule/[id]/actions";
 import { cn } from "@/lib/utils";
+import { whatsappStorageKey } from "@/lib/whatsapp-messages";
 import AuthShell from "@/components/auth/auth-shell";
 import {
   authErrorClass,
@@ -221,12 +222,23 @@ export default function ScheduleForm({
         duration: 5000,
       });
 
-      if (state?.whatsappUrl) {
-        window.open(state.whatsappUrl, "_blank");
+      const appointmentId = String(state.appointmentId ?? "");
+
+      // window.open here is blocked on mobile (not a direct tap). Hand off to
+      // the confirmation page, which opens WhatsApp more reliably.
+      if (state.whatsappUrl && appointmentId) {
+        try {
+          sessionStorage.setItem(
+            whatsappStorageKey(appointmentId),
+            state.whatsappUrl
+          );
+        } catch {
+          // Private mode / quota — confirmation still shows a WhatsApp button.
+        }
       }
 
       const params = new URLSearchParams({
-        appointmentId: String(state.appointmentId ?? ""),
+        appointmentId,
         date: form.selectedDate,
         time: form.selectedTime,
         weekday: form.selectedWeekday,

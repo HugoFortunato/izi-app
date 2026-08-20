@@ -54,8 +54,19 @@ export function buildBookingWhatsAppMessage({
   return lines.join("\n");
 }
 
-export function buildWhatsAppUrl(phoneDigits: string, message: string): string {
-  return `https://wa.me/${phoneDigits}?text=${encodeURIComponent(message)}`;
+export function buildWhatsAppUrl(
+  phoneDigits: string | null | undefined,
+  message: string
+): string | null {
+  const text = encodeURIComponent(message);
+  const phone = toWhatsAppPhoneDigits(phoneDigits);
+
+  if (!phone) {
+    return null;
+  }
+
+  // api.whatsapp.com is more reliable on mobile than wa.me after redirects.
+  return `https://api.whatsapp.com/send?phone=${phone}&text=${text}`;
 }
 
 /** Digits only, with Brazil country code 55 when missing. */
@@ -73,4 +84,8 @@ export function toWhatsAppPhoneDigits(
   }
 
   return `55${digits}`;
+}
+
+export function whatsappStorageKey(appointmentId: string | number): string {
+  return `izi-wa-${appointmentId}`;
 }

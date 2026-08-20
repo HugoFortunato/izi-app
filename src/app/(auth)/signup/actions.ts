@@ -17,11 +17,21 @@ export async function signup(
   const userName = String(formData.get("username") ?? "").trim();
   const password = String(formData.get("password") ?? "");
 
-  if (!email || !phone || !userName || !password) {
+  const phoneDigits = phone.replace(/\D/g, "");
+
+  if (!email || !phoneDigits || !userName || !password) {
     return {
       success: false,
       message: null,
       error: "Preencha todos os campos.",
+    };
+  }
+
+  if (phoneDigits.length < 10 || phoneDigits.length > 11) {
+    return {
+      success: false,
+      message: null,
+      error: "Informe um celular válido com DDD.",
     };
   }
 
@@ -31,7 +41,7 @@ export async function signup(
     options: {
       data: {
         username: userName,
-        phone,
+        phone: phoneDigits,
       },
     },
   });

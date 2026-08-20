@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,20 @@ import {
 } from "@/components/auth/styles";
 import { ProfessionalData } from "@/components/schedule-form";
 import ManageAppointment from "@/components/manage-appointment";
-import { getAppointmentManageUrl } from "@/lib/whatsapp-messages";
+import {
+  getAppointmentManageUrl,
+  whatsappStorageKey,
+} from "@/lib/whatsapp-messages";
+
+function whatsappUrlHasPhone(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    const phone = parsed.searchParams.get("phone");
+    return Boolean(phone && phone.replace(/\D/g, "").length >= 12);
+  } catch {
+    return /wa\.me\/\d{12,}/.test(url);
+  }
+}
 
 export default function ScheduleConfirmation({
   professionalId,
@@ -28,6 +41,8 @@ export default function ScheduleConfirmation({
   weekday: string;
 }) {
   const [managing, setManaging] = useState(false);
+  const [whatsappUrl, setWhatsappUrl] = useState<string | null>(null);
+  const openedRef = useRef(false);
 
   const professionalName = professionalData?.name || "o profissional";
   const formattedDate = date
@@ -36,6 +51,48 @@ export default function ScheduleConfirmation({
   const manageUrl = appointmentId
     ? getAppointmentManageUrl(professionalId, appointmentId)
     : "";
+
+  useEffect(() => {
+    if (!appointmentId) {
+      return;
+    }
+
+    let url: string | null = null;
+
+    try {
+      url = sessionStorage.getItem(whatsappStorageKey(appointmentId));
+      if (url) {
+        sessionStorage.removeItem(whatsappStorageKey(appointmentId));
+      }
+    } catch {
+      url = null;
+    }
+
+    // Only keep links that target the professional's number.
+    if (url && !whatsappUrlHasPhone(url)) {
+      url = null;
+    }
+
+    setWhatsappUrl(url);
+
+    if (openedRef.current || !url) {
+      return;
+    }
+
+    openedRef.current = true;
+
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    const timer = window.setTimeout(() => {
+      if (isMobile) {
+        window.location.assign(url);
+        return;
+      }
+
+      window.open(url, "_blank", "noopener,noreferrer");
+    }, 350);
+
+    return () => window.clearTimeout(timer);
+  }, [appointmentId]);
 
   if (managing && appointmentId) {
     return (
@@ -72,6 +129,16 @@ export default function ScheduleConfirmation({
             {formattedDate ? ` em ${formattedDate}` : ""}
             {time ? ` às ${time}` : ""}.
           </p>
+          {whatsappUrl ? (
+            <p className="mt-3 text-sm text-zinc-500">
+              Abrindo o WhatsApp com a mensagem para {professionalName}…
+            </p>
+          ) : (
+            <p className="mt-3 text-sm text-amber-200/90">
+              Este profissional ainda não cadastrou o celular. A confirmação no
+              WhatsApp fica indisponível até ele atualizar os dados da conta.
+            </p>
+          )}
         </div>
 
         {appointmentId && (
@@ -97,23 +164,23 @@ export default function ScheduleConfirmation({
         )}
 
         <div className="space-y-3">
-          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-zinc-500">
-            Precisa mudar?
-          </p>
-          <Button
-            type="button"
-            className={authPrimaryButtonClass}
-            onClick={() => setManaging(true)}
-          >
-            Reagendar ou cancelar
-          </Button>
+          {whatsappUrl ? (
+            <>
+              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-zinc-500">
+                Confirmar no WhatsApp
+              </p>
+              <Button asChild className={authPrimaryButtonClass}>
+                <a href={whatsappUrl}>Abrir WhatsApp</a>
+              </Button>
+            </>
+          ) : null}
           <Button
             type="button"
             variant="ghost"
             className={authSecondaryButtonClass}
-            onClick={() => window.close()}
+            onClick={() => setManaging(true)}
           >
-            Fechar
+            Reagendar ou cancelar
           </Button>
         </div>
       </div>

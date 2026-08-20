@@ -17,6 +17,10 @@ export type ScheduleState =
   | { success: true; error?: undefined; data: UserData }
   | { success?: false; error: string; data?: UserData };
 
+function toDigits(value: string): string {
+  return value.replace(/\D/g, "");
+}
+
 export async function createActivity({
   name,
   email,
@@ -43,16 +47,24 @@ export async function createActivity({
     return { error: "Erro ao salvar disponibilidade. Tente novamente." };
   }
 
+  const phone = toDigits(
+    (auth.user.user_metadata?.phone as string | undefined) ?? ""
+  );
+
   const query = existing
     ? supabase
         .from("professionals")
-        .update({ available_days })
+        .update({
+          available_days,
+          ...(phone ? { phone } : {}),
+        })
         .eq("user_id", auth.user.id)
     : supabase.from("professionals").insert({
         name,
         email,
         available_days,
         user_id: auth.user.id,
+        ...(phone ? { phone } : {}),
       });
 
   const { error, data } = await query.select().single();

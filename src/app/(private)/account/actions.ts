@@ -129,7 +129,12 @@ export async function updateAccountProfile(
   if (currentEmail === email) {
     await supabase
       .from("professionals")
-      .update({ email })
+      .update({ email, phone })
+      .eq("user_id", user.id);
+  } else {
+    await supabase
+      .from("professionals")
+      .update({ phone })
       .eq("user_id", user.id);
   }
 

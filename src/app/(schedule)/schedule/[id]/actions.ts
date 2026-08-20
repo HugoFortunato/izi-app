@@ -22,24 +22,59 @@ export type ScheduleState =
   | { success?: false; error: string };
 
 async function getProfessionalOwnerPhone(
+  professionalId: string,
   userId: string | null | undefined
 ): Promise<string | null> {
+  const admin = createAdminClient();
+
+  const { data: professional } = await admin
+    .from("professionals")
+    .select("phone")
+    .eq("id", professionalId)
+    .maybeSingle();
+
+  const fromRow = toWhatsAppPhoneDigits(professional?.phone ?? null);
+
+  if (fromRow) {
+    return fromRow;
+  }
+
   if (!userId) {
     return null;
   }
 
   try {
-    const admin = createAdminClient();
     const { data, error } = await admin.auth.admin.getUserById(userId);
 
     if (error || !data.user) {
+      console.error("WhatsApp: falha ao buscar dono da agenda", error?.message);
       return null;
     }
 
-    return toWhatsAppPhoneDigits(
-      (data.user.user_metadata?.phone as string | undefined) ?? null
-    );
-  } catch {
+    const meta = data.user.user_metadata as Record<string, unknown> | undefined;
+    const rawPhone =
+      (typeof meta?.phone === "string" && meta.phone) ||
+      (typeof meta?.telefone === "string" && meta.telefone) ||
+      data.user.phone ||
+      null;
+
+    const fromAuth = toWhatsAppPhoneDigits(rawPhone);
+
+    // Keep professionals.phone in sync for the next public booking.
+    if (fromAuth) {
+      const localPhone = fromAuth.startsWith("55")
+        ? fromAuth.slice(2)
+        : fromAuth;
+
+      await admin
+        .from("professionals")
+        .update({ phone: localPhone })
+        .eq("id", professionalId);
+    }
+
+    return fromAuth;
+  } catch (error) {
+    console.error("WhatsApp: erro ao resolver telefone do profissional", error);
     return null;
   }
 }
@@ -115,12 +150,25 @@ export async function doSchedule(
   });
 
   const professionalPhone = await getProfessionalOwnerPhone(
+    professional_id,
     professional?.user_id
   );
 
-  const whatsappUrl = professionalPhone
-    ? buildWhatsAppUrl(professionalPhone, message)
-    : undefined;
+  if (!professionalPhone) {
+    console.error(
+      "WhatsApp: telefone do profissional não encontrado",
+      professional_id,
+      professional?.user_id
+    );
+
+    return { success: true, appointmentId };
+  }
+
+  const whatsappUrl = buildWhatsAppUrl(professionalPhone, message);
+
+  if (!whatsappUrl) {
+    return { success: true, appointmentId };
+  }
 
   return { success: true, whatsappUrl, appointmentId };
 }
