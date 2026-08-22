@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { professionalAcceptsBookings } from "@/lib/subscription-access";
 import {
@@ -83,8 +82,6 @@ export async function doSchedule(
   _prevState: ScheduleState,
   formData: FormData
 ): Promise<ScheduleState> {
-  const supabase = await createClient();
-
   const date = formData.get("date") as string;
   const time = formData.get("time") as string;
   const reason = formData.get("reason") as string;
@@ -96,7 +93,9 @@ export async function doSchedule(
     return { error: "Campos obrigatórios não preenchidos." };
   }
 
-  const { data: professional } = await supabase
+  const admin = createAdminClient();
+
+  const { data: professional } = await admin
     .from("professionals")
     .select("user_id")
     .eq("id", professional_id)
@@ -110,7 +109,7 @@ export async function doSchedule(
     return { error: "Esta agenda não está disponível no momento." };
   }
 
-  const { data: existingAppointment } = await supabase
+  const { data: existingAppointment } = await admin
     .from("appointments")
     .select("id")
     .eq("professional_id", professional_id)
@@ -122,7 +121,7 @@ export async function doSchedule(
     return { error: "Horário indisponível. Por favor, escolha outro horário." };
   }
 
-  const { data: inserted, error } = await supabase
+  const { data: inserted, error } = await admin
     .from("appointments")
     .insert({
       professional_id,

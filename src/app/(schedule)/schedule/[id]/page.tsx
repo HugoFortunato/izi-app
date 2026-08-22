@@ -4,7 +4,6 @@ import ScheduleForm from "@/components/schedule-form";
 import ManageAppointment from "@/components/manage-appointment";
 import { professionalAcceptsBookings } from "@/lib/subscription-access";
 import { getPublicProfessional } from "@/lib/professionals-public";
-import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 
 interface PageProps {
@@ -34,19 +33,37 @@ export default async function SchedulePage({
   params,
   searchParams,
 }: PageProps) {
-  const supabase = await createClient();
   const { id } = await params;
   const { gestao, reagendar } = await searchParams;
+  const data = await getPublicProfessional(id);
+  const admin = createAdminClient();
 
-  const { data } = await supabase
-    .from("professionals")
-    .select("*")
-    .eq("id", id)
-    .single();
+  const { data: owner } = data
+    ? await admin
+        .from("professionals")
+        .select("user_id")
+        .eq("id", id)
+        .maybeSingle()
+    : { data: null };
 
   const acceptsBookings = await professionalAcceptsBookings(
-    data?.user_id ?? null
+    owner?.user_id ?? null
   );
+
+  if (!data) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center px-4">
+        <div className="max-w-md text-center">
+          <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-zinc-500">
+            agenda · indisponível
+          </p>
+          <h1 className="mt-4 text-3xl font-medium tracking-tight text-zinc-100">
+            Esta agenda não está disponível.
+          </h1>
+        </div>
+      </div>
+    );
+  }
 
   if (!acceptsBookings) {
     return (
@@ -68,7 +85,6 @@ export default async function SchedulePage({
   }
 
   if (gestao) {
-    const admin = createAdminClient();
     const { data: appointment } = await admin
       .from("appointments")
       .select("id")

@@ -1,5 +1,5 @@
-import { createClient } from "@/utils/supabase/server";
 import ScheduleConfirmation from "@/components/schedule-confirmation";
+import { getPublicProfessional } from "@/lib/professionals-public";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -15,15 +15,24 @@ export default async function ConfirmationPage({
   params,
   searchParams,
 }: PageProps) {
-  const supabase = await createClient();
   const { id } = await params;
   const { appointmentId, date, time, weekday } = await searchParams;
+  const data = await getPublicProfessional(id);
 
-  const { data } = await supabase
-    .from("professionals")
-    .select("*")
-    .eq("id", id)
-    .single();
+  if (!data) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center px-4">
+        <div className="max-w-md text-center">
+          <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-zinc-500">
+            agenda · confirmação
+          </p>
+          <h1 className="mt-4 text-3xl font-medium tracking-tight text-zinc-100">
+            Esta agenda não está disponível.
+          </h1>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <ScheduleConfirmation

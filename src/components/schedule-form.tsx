@@ -39,9 +39,7 @@ type AvailableDays = Partial<Record<Weekday, string[]>>;
 export interface ProfessionalData {
   id: string;
   name: string;
-  available_days: AvailableDays;
-  created_at: string;
-  email: string;
+  available_days: AvailableDays | Record<string, string[]> | null;
 }
 
 type ScheduleState =
@@ -154,16 +152,18 @@ export default function ScheduleForm({
 
   const fetchOccupiedTimes = async (date: string) => {
     try {
-      const { data } = await supabase
-        .from("appointments")
-        .select("time")
-        .eq("professional_id", professionalId)
-        .eq("date", date);
+      const { data, error } = await supabase.rpc("get_appointment_slots", {
+        p_professional_id: professionalId,
+        p_date: date,
+      });
 
-      if (data) {
-        const times = data.map((appointment) => appointment.time);
-        setOccupiedTimes(times);
+      if (error) {
+        console.error("Erro ao buscar horários ocupados:", error.message);
+        return;
       }
+
+      const rows = (data ?? []) as { slot_time: string }[];
+      setOccupiedTimes(rows.map((appointment) => appointment.slot_time));
     } catch (error) {
       console.error("Erro ao buscar horários ocupados:", error);
     }
