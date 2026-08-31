@@ -23,15 +23,18 @@ export function normalizeCalendarDate(date: Date): Date {
   );
 }
 
-export function getBusinessDaysUntilEndDate(endDate?: Date): Array<{
+export function getBusinessDaysInRange(
+  startDate?: Date,
+  endDate?: Date
+): Array<{
   display: string;
   value: string;
 }> {
-  if (!endDate) {
+  if (!startDate || !endDate) {
     return [];
   }
 
-  const start = startOfDay(new Date());
+  const start = startOfDay(startDate);
   const end = startOfDay(endDate);
 
   if (end < start) {

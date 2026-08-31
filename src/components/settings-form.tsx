@@ -2,12 +2,12 @@
 
 import React, { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Loader } from "lucide-react";
+import { Check, Loader } from "lucide-react";
 import Cookies from "js-cookie";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import {
-  getBusinessDaysUntilEndDate,
+  getBusinessDaysInRange,
   normalizeCalendarDate,
 } from "@/lib/calendar-dates";
 
@@ -60,7 +60,7 @@ const chipClass = (selected: boolean) =>
     "rounded-full border text-sm shadow-none",
     selected
       ? "border-zinc-100 bg-zinc-100 text-zinc-950 hover:bg-white"
-      : "border-white/15 bg-white/[0.04] text-zinc-200 hover:bg-white/10 hover:text-zinc-100"
+      : "border-white/15 bg-transparent text-zinc-500 hover:bg-white/10 hover:text-zinc-100"
   );
 
 const workdaySelectTriggerClass =
@@ -80,13 +80,14 @@ export default function SettingsForm({
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [availableDays, setAvailableDays] = useState<AvailableDays>({});
+  const [startDate, setStartDate] = useState<Date | undefined>(undefined);
   const [endDate, setEndDate] = useState<Date | undefined>(undefined);
   const [activeDay, setActiveDay] = useState<DayKey | null>(null);
   const [workdayStart, setWorkdayStart] = useState(DEFAULT_WORKDAY_START);
   const [workdayEnd, setWorkdayEnd] = useState(DEFAULT_WORKDAY_END);
   const [slotInterval, setSlotInterval] = useState(DEFAULT_SLOT_INTERVAL);
 
-  const AVAILABLE_DATES = getBusinessDaysUntilEndDate(endDate);
+  const AVAILABLE_DATES = getBusinessDaysInRange(startDate, endDate);
   const selectedDayKeys = Object.keys(availableDays);
   const currentDay = activeDay && availableDays[activeDay] ? activeDay : null;
 
@@ -103,23 +104,52 @@ export default function SettingsForm({
     }));
   };
 
-  const handleEndDateSelect = (selectedDate?: Date) => {
-    if (!selectedDate) {
-      setEndDate(undefined);
-      return;
-    }
-
-    const normalizedEndDate = normalizeCalendarDate(selectedDate);
+  const keepDaysInRange = (rangeStart?: Date, rangeEnd?: Date) => {
     const validDayKeys = new Set(
-      getBusinessDaysUntilEndDate(normalizedEndDate).map((day) => day.value)
+      getBusinessDaysInRange(rangeStart, rangeEnd).map((day) => day.value)
     );
 
-    setEndDate(normalizedEndDate);
     setAvailableDays((prev) =>
       Object.fromEntries(
         Object.entries(prev).filter(([key]) => validDayKeys.has(key))
       )
     );
+    setActiveDay((current) =>
+      current && validDayKeys.has(current) ? current : null
+    );
+  };
+
+  const handleStartDateSelect = (selectedDate?: Date) => {
+    if (!selectedDate) {
+      setStartDate(undefined);
+      keepDaysInRange(undefined, endDate);
+      return;
+    }
+
+    const normalizedStartDate = normalizeCalendarDate(selectedDate);
+    const nextEndDate =
+      endDate && endDate < normalizedStartDate ? undefined : endDate;
+
+    setStartDate(normalizedStartDate);
+    setEndDate(nextEndDate);
+    keepDaysInRange(normalizedStartDate, nextEndDate);
+
+    toast.success("Primeiro dia da agenda selecionado!", {
+      description: `A partir de ${format(normalizedStartDate, "dd/MM/yyyy")}`,
+    });
+  };
+
+  const handleEndDateSelect = (selectedDate?: Date) => {
+    if (!selectedDate) {
+      setEndDate(undefined);
+      keepDaysInRange(startDate, undefined);
+      return;
+    }
+
+    const normalizedEndDate = normalizeCalendarDate(selectedDate);
+
+    setEndDate(normalizedEndDate);
+    keepDaysInRange(startDate, normalizedEndDate);
 
     toast.success("Último dia da agenda selecionado!", {
       description: `Até ${format(normalizedEndDate, "dd/MM/yyyy")}`,
@@ -239,7 +269,7 @@ export default function SettingsForm({
           Monte sua disponibilidade
         </h1>
         <p className="mt-2 max-w-xl text-zinc-400">
-          Escolha até quando a agenda vale, marque os dias, defina a jornada e o
+          Escolha o período da agenda, marque os dias, defina a jornada e o
           intervalo entre atendimentos. O cliente só vê o que você liberar.
         </p>
       </div>
@@ -247,40 +277,60 @@ export default function SettingsForm({
       <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
         <section className="h-fit rounded-2xl border border-white/10 bg-white/[0.03] p-5">
           <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-zinc-500">
-            01 · até quando
+            01 · período
           </p>
           <Label className="mt-3 block text-zinc-300">
-            Último dia da agenda
+            Primeiro dia da agenda
           </Label>
           <div className="mt-3 flex justify-center">
             <Calendar
               fromDate={new Date()}
-              selected={endDate}
-              onSelect={handleEndDateSelect}
+              selected={startDate}
+              onSelect={handleStartDateSelect}
               className="text-zinc-100"
               classNames={privateCalendarClassNames}
             />
           </div>
-          {endDate && (
+
+          {startDate && (
+            <>
+              <Label className="mt-5 block text-zinc-300">
+                Último dia da agenda
+              </Label>
+              <div className="mt-3 flex justify-center">
+                <Calendar
+                  fromDate={startDate}
+                  defaultMonth={startDate}
+                  selected={endDate}
+                  onSelect={handleEndDateSelect}
+                  className="text-zinc-100"
+                  classNames={privateCalendarClassNames}
+                />
+              </div>
+            </>
+          )}
+
+          {(startDate || endDate) && (
             <button
               type="button"
               onClick={() => {
+                setStartDate(undefined);
                 setEndDate(undefined);
                 setAvailableDays({});
                 setActiveDay(null);
               }}
               className="mt-3 font-mono text-xs text-zinc-500 hover:text-zinc-200"
             >
-              Trocar data final
+              Trocar período
             </button>
           )}
         </section>
 
         <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-6">
-          {!endDate ? (
+          {!startDate || !endDate ? (
             <p className="text-sm text-zinc-500">
-              Selecione o último dia no calendário para liberar os dias e
-              horários.
+              Selecione o primeiro e o último dia da agenda para liberar os dias
+              e horários.
             </p>
           ) : (
             <div className="space-y-8">
@@ -289,8 +339,13 @@ export default function SettingsForm({
                   02 · dias
                 </p>
                 <p className="mt-2 text-sm text-zinc-400">
-                  Até {format(endDate, "dd/MM/yyyy")}. Toque nos dias em que
-                  você atende.
+                  De {format(startDate, "dd/MM/yyyy")} até{" "}
+                  {format(endDate, "dd/MM/yyyy")}. Toque nos dias em que você
+                  atende.
+                </p>
+                <p className="mt-2 text-xs text-zinc-500">
+                  Os dias abaixo são as opções do período. Um dia só entra na
+                  agenda quando ficar claro com o ícone de check.
                 </p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   {AVAILABLE_DATES.map((dayObj) => {
@@ -307,11 +362,21 @@ export default function SettingsForm({
                             : addDay(dayObj.value)
                         }
                       >
+                        {selected ? (
+                          <Check className="size-3.5" aria-hidden="true" />
+                        ) : null}
                         {dayObj.display}
                       </Button>
                     );
                   })}
                 </div>
+                <p className="mt-3 text-xs text-zinc-500">
+                  {selectedDayKeys.length === 0
+                    ? "Nenhum dia selecionado ainda."
+                    : `${selectedDayKeys.length} dia${
+                        selectedDayKeys.length === 1 ? "" : "s"
+                      } selecionado${selectedDayKeys.length === 1 ? "" : "s"}.`}
+                </p>
               </div>
 
               {selectedDayKeys.length > 0 && (
@@ -508,7 +573,7 @@ export default function SettingsForm({
 
       {error && <div className={cn("mt-6", authErrorClass)}>{error}</div>}
 
-      {endDate && (
+      {startDate && endDate && (
         <div className="fixed inset-x-0 bottom-0 border-t border-white/5 bg-[#09090b]/90 px-4 py-4 backdrop-blur-md">
           <div className="mx-auto max-w-6xl">
             <Button
