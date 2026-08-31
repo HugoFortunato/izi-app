@@ -43,8 +43,19 @@ export function getBusinessDaysInRange(
 
   return eachDayOfInterval({ start, end })
     .filter((day) => !isSunday(day))
-    .map((day) => ({
-      value: format(day, "dd/MM"),
-      display: format(day, "dd/MM - EEEE", { locale: ptBR }),
-    }));
+    .map(toCalendarDayOption);
+}
+
+export function toCalendarDayOption(day: Date): {
+  display: string;
+  value: string;
+} {
+  return {
+    value: format(day, "dd/MM"),
+    display: format(day, "dd/MM - EEEE", { locale: ptBR }),
+  };
+}
+
+export function sortCalendarDates(dates: Date[]): Date[] {
+  return [...dates].sort((a, b) => a.getTime() - b.getTime());
 }

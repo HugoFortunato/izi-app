@@ -9,6 +9,8 @@ import { format } from "date-fns";
 import {
   getBusinessDaysInRange,
   normalizeCalendarDate,
+  sortCalendarDates,
+  toCalendarDayOption,
 } from "@/lib/calendar-dates";
 
 import { Label } from "@/components/ui/label";
@@ -21,7 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { createActivity } from "@/app/(settings)/settings/actions";
-import { Calendar } from "./ui/calendar";
+import { Calendar, CalendarMultiple } from "./ui/calendar";
 import { privateCalendarClassNames } from "@/components/private/styles";
 import { cn } from "@/lib/utils";
 import {
@@ -54,6 +56,7 @@ export type SupabaseUserResponse = {
 
 type DayKey = string;
 type AvailableDays = Partial<Record<DayKey, string[]>>;
+type SelectionMode = "range" | "days";
 
 const chipClass = (selected: boolean) =>
   cn(
@@ -80,14 +83,23 @@ export default function SettingsForm({
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [availableDays, setAvailableDays] = useState<AvailableDays>({});
+  const [selectionMode, setSelectionMode] = useState<SelectionMode>("range");
   const [startDate, setStartDate] = useState<Date | undefined>(undefined);
   const [endDate, setEndDate] = useState<Date | undefined>(undefined);
+  const [pickedDates, setPickedDates] = useState<Date[]>([]);
   const [activeDay, setActiveDay] = useState<DayKey | null>(null);
   const [workdayStart, setWorkdayStart] = useState(DEFAULT_WORKDAY_START);
   const [workdayEnd, setWorkdayEnd] = useState(DEFAULT_WORKDAY_END);
   const [slotInterval, setSlotInterval] = useState(DEFAULT_SLOT_INTERVAL);
 
-  const AVAILABLE_DATES = getBusinessDaysInRange(startDate, endDate);
+  const isRangeMode = selectionMode === "range";
+  const hasPeriod = isRangeMode
+    ? Boolean(startDate && endDate)
+    : pickedDates.length > 0;
+
+  const AVAILABLE_DATES = isRangeMode
+    ? getBusinessDaysInRange(startDate, endDate)
+    : pickedDates.map(toCalendarDayOption);
   const selectedDayKeys = Object.keys(availableDays);
   const currentDay = activeDay && availableDays[activeDay] ? activeDay : null;
 
@@ -114,6 +126,42 @@ export default function SettingsForm({
         Object.entries(prev).filter(([key]) => validDayKeys.has(key))
       )
     );
+    setActiveDay((current) =>
+      current && validDayKeys.has(current) ? current : null
+    );
+  };
+
+  const handleSelectionModeChange = (mode: SelectionMode) => {
+    if (mode === selectionMode) {
+      return;
+    }
+
+    setSelectionMode(mode);
+    setStartDate(undefined);
+    setEndDate(undefined);
+    setPickedDates([]);
+    setAvailableDays({});
+    setActiveDay(null);
+  };
+
+  const handlePickedDatesSelect = (dates?: Date[]) => {
+    const normalized = sortCalendarDates(
+      (dates ?? []).map(normalizeCalendarDate)
+    );
+    const validDayKeys = new Set(
+      normalized.map((day) => toCalendarDayOption(day).value)
+    );
+
+    setPickedDates(normalized);
+    setAvailableDays((prev) => {
+      const next: AvailableDays = {};
+
+      validDayKeys.forEach((key) => {
+        next[key] = prev[key] ?? [...generatedSlots];
+      });
+
+      return next;
+    });
     setActiveDay((current) =>
       current && validDayKeys.has(current) ? current : null
     );
@@ -279,30 +327,73 @@ export default function SettingsForm({
           <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-zinc-500">
             01 · período
           </p>
-          <Label className="mt-3 block text-zinc-300">
-            Primeiro dia da agenda
-          </Label>
-          <div className="mt-3 flex justify-center">
-            <Calendar
-              fromDate={new Date()}
-              selected={startDate}
-              onSelect={handleStartDateSelect}
-              className="text-zinc-100"
-              classNames={privateCalendarClassNames}
-            />
+
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button
+              type="button"
+              size="sm"
+              className={chipClass(isRangeMode)}
+              onClick={() => handleSelectionModeChange("range")}
+            >
+              Primeiro e último dia
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              className={chipClass(!isRangeMode)}
+              onClick={() => handleSelectionModeChange("days")}
+            >
+              Dia a dia
+            </Button>
           </div>
 
-          {startDate && (
+          {isRangeMode ? (
             <>
-              <Label className="mt-5 block text-zinc-300">
-                Último dia da agenda
+              <Label className="mt-4 block text-zinc-300">
+                Primeiro dia da agenda
               </Label>
               <div className="mt-3 flex justify-center">
                 <Calendar
-                  fromDate={startDate}
-                  defaultMonth={startDate}
-                  selected={endDate}
-                  onSelect={handleEndDateSelect}
+                  fromDate={new Date()}
+                  selected={startDate}
+                  onSelect={handleStartDateSelect}
+                  className="text-zinc-100"
+                  classNames={privateCalendarClassNames}
+                />
+              </div>
+
+              {startDate && (
+                <>
+                  <Label className="mt-5 block text-zinc-300">
+                    Último dia da agenda
+                  </Label>
+                  <div className="mt-3 flex justify-center">
+                    <Calendar
+                      fromDate={startDate}
+                      defaultMonth={startDate}
+                      selected={endDate}
+                      onSelect={handleEndDateSelect}
+                      className="text-zinc-100"
+                      classNames={privateCalendarClassNames}
+                    />
+                  </div>
+                </>
+              )}
+            </>
+          ) : (
+            <>
+              <Label className="mt-4 block text-zinc-300">
+                Dias em que você atende
+              </Label>
+              <p className="mt-1 text-xs text-zinc-500">
+                Toque em cada data que entra na agenda. Toque de novo para
+                remover.
+              </p>
+              <div className="mt-3 flex justify-center">
+                <CalendarMultiple
+                  fromDate={new Date()}
+                  selected={pickedDates}
+                  onSelect={handlePickedDatesSelect}
                   className="text-zinc-100"
                   classNames={privateCalendarClassNames}
                 />
@@ -310,27 +401,29 @@ export default function SettingsForm({
             </>
           )}
 
-          {(startDate || endDate) && (
+          {hasPeriod && (
             <button
               type="button"
               onClick={() => {
                 setStartDate(undefined);
                 setEndDate(undefined);
+                setPickedDates([]);
                 setAvailableDays({});
                 setActiveDay(null);
               }}
               className="mt-3 font-mono text-xs text-zinc-500 hover:text-zinc-200"
             >
-              Trocar período
+              Limpar seleção
             </button>
           )}
         </section>
 
         <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-6">
-          {!startDate || !endDate ? (
+          {!hasPeriod ? (
             <p className="text-sm text-zinc-500">
-              Selecione o primeiro e o último dia da agenda para liberar os dias
-              e horários.
+              {isRangeMode
+                ? "Selecione o primeiro e o último dia da agenda para liberar os dias e horários."
+                : "Escolha no calendário os dias em que você atende para liberar os horários."}
             </p>
           ) : (
             <div className="space-y-8">
@@ -339,13 +432,16 @@ export default function SettingsForm({
                   02 · dias
                 </p>
                 <p className="mt-2 text-sm text-zinc-400">
-                  De {format(startDate, "dd/MM/yyyy")} até{" "}
-                  {format(endDate, "dd/MM/yyyy")}. Toque nos dias em que você
-                  atende.
+                  {isRangeMode && startDate && endDate
+                    ? `De ${format(startDate, "dd/MM/yyyy")} até ${format(
+                        endDate,
+                        "dd/MM/yyyy"
+                      )}. Toque nos dias em que você atende.`
+                    : "Dias escolhidos no calendário. Toque para ativar ou desativar cada um."}
                 </p>
                 <p className="mt-2 text-xs text-zinc-500">
-                  Os dias abaixo são as opções do período. Um dia só entra na
-                  agenda quando ficar claro com o ícone de check.
+                  Um dia só entra na agenda quando ficar claro com o ícone de
+                  check.
                 </p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   {AVAILABLE_DATES.map((dayObj) => {
@@ -573,7 +669,7 @@ export default function SettingsForm({
 
       {error && <div className={cn("mt-6", authErrorClass)}>{error}</div>}
 
-      {startDate && endDate && (
+      {hasPeriod && (
         <div className="fixed inset-x-0 bottom-0 border-t border-white/5 bg-[#09090b]/90 px-4 py-4 backdrop-blur-md">
           <div className="mx-auto max-w-6xl">
             <Button
