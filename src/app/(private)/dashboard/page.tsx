@@ -109,7 +109,7 @@ export default async function Dashboard({
               )}
             >
               <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-zinc-500">
-                agora
+                próximo atendimento
               </p>
               {next?.date ? (
                 <>

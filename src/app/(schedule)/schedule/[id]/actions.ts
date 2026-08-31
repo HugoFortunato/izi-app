@@ -191,9 +191,10 @@ export async function doCancelAppointment(
     return { error: "Não foi possível cancelar. Tente novamente." };
   }
 
-  revalidatePath("/appointments");
-  revalidatePath("/dashboard");
-
+  // Sem revalidatePath aqui: ele invalida o router cache e faz o Next recarregar
+  // a própria rota ?gestao=<id>, que já não acha o agendamento e troca a tela de
+  // sucesso pelo "não encontrado", derrubando o handoff do WhatsApp. As telas do
+  // profissional são dinâmicas e buscam do banco a cada request.
   const { data: professional } = await admin
     .from("professionals")
     .select("user_id")

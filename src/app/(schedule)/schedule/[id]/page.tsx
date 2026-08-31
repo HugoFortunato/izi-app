@@ -103,7 +103,8 @@ export default async function SchedulePage({
               Agendamento não encontrado.
             </h1>
             <p className="mt-3 text-zinc-400">
-              Confira o código no WhatsApp ou peça um novo link ao profissional.
+              Ele pode já ter sido cancelado. Confira o código no WhatsApp ou
+              peça um novo link ao profissional.
             </p>
           </div>
         </div>

@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import {
   resetPassword,
@@ -47,10 +47,9 @@ export default function ResetPasswordForm() {
           <Label htmlFor="password" className={authLabelClass}>
             Nova senha
           </Label>
-          <Input
+          <PasswordInput
             id="password"
             name="password"
-            type="password"
             required
             className={authInputClass}
             placeholder="Digite sua nova senha"
@@ -62,10 +61,9 @@ export default function ResetPasswordForm() {
           <Label htmlFor="confirmPassword" className={authLabelClass}>
             Confirmar senha
           </Label>
-          <Input
+          <PasswordInput
             id="confirmPassword"
             name="confirmPassword"
-            type="password"
             required
             className={authInputClass}
             placeholder="Confirme sua nova senha"

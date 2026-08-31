@@ -16,6 +16,7 @@ import {
   DialogTrigger,
 } from "./ui/dialog";
 import { deleteAppointmentsByDate } from "@/app/(private)/appointments/actions";
+import { toIsoDateString } from "@/lib/calendar-dates";
 import { privateCalendarClassNames } from "@/components/private/styles";
 import { cn } from "@/lib/utils";
 import { authPrimaryButtonClass } from "@/components/auth/styles";
@@ -52,7 +53,7 @@ export default function AppointmentsContent({
   const handleDateSelect = (date: Date | undefined) => {
     if (!date) return;
 
-    const formattedDate = date.toISOString().split("T")[0];
+    const formattedDate = toIsoDateString(date);
 
     setSelectedDate(formattedDate);
   };

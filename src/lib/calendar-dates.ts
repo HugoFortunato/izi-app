@@ -23,6 +23,11 @@ export function normalizeCalendarDate(date: Date): Date {
   );
 }
 
+/** Local calendar day as `yyyy-MM-dd`, safe for date columns and filters. */
+export function toIsoDateString(date: Date = new Date()): string {
+  return format(normalizeCalendarDate(date), "yyyy-MM-dd");
+}
+
 export function getBusinessDaysInRange(
   startDate?: Date,
   endDate?: Date

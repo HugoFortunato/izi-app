@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 
 import { Label } from "./ui/label";
 import { Input } from "./ui/input";
+import { PasswordInput } from "./ui/password-input";
 import { Button } from "./ui/button";
 import { AlertDescription } from "./ui/alert";
 import { signin } from "@/app/(auth)/signin/actions";
@@ -59,9 +60,8 @@ export default function SignInForm() {
             <Label htmlFor="password" className={authLabelClass}>
               Senha
             </Label>
-            <Input
+            <PasswordInput
               id="password"
-              type="password"
               name="password"
               placeholder="••••••••"
               className={authInputClass}

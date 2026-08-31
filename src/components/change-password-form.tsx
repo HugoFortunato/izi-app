@@ -5,7 +5,7 @@ import { AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import {
   changePassword,
@@ -40,10 +40,9 @@ export default function ChangePasswordForm() {
         <Label htmlFor="currentPassword" className={authLabelClass}>
           Senha atual
         </Label>
-        <Input
+        <PasswordInput
           id="currentPassword"
           name="currentPassword"
-          type="password"
           required
           className={authInputClass}
           placeholder="Digite sua senha atual"
@@ -55,10 +54,9 @@ export default function ChangePasswordForm() {
         <Label htmlFor="newPassword" className={authLabelClass}>
           Nova senha
         </Label>
-        <Input
+        <PasswordInput
           id="newPassword"
           name="newPassword"
-          type="password"
           required
           className={authInputClass}
           placeholder="Digite sua nova senha"
@@ -71,10 +69,9 @@ export default function ChangePasswordForm() {
         <Label htmlFor="confirmPassword" className={authLabelClass}>
           Confirmar nova senha
         </Label>
-        <Input
+        <PasswordInput
           id="confirmPassword"
           name="confirmPassword"
-          type="password"
           required
           className={authInputClass}
           placeholder="Confirme sua nova senha"

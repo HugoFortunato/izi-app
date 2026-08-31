@@ -10,6 +10,7 @@ import { format, parseISO } from "date-fns";
 import { Trash2 } from "lucide-react";
 
 import { createClient } from "@/utils/supabase/client";
+import { toIsoDateString } from "@/lib/calendar-dates";
 
 import { Card, CardContent } from "./ui/card";
 import EditAppointmentCard from "./edit-appointment-card";
@@ -44,15 +45,6 @@ function formatPhone(phone: string): string {
   return phone;
 }
 
-function formatDateToDayMonth(date: string | Date) {
-  const d = new Date(date);
-
-  const day = String(d.getUTCDate()).padStart(2, "0");
-  const month = String(d.getUTCMonth() + 1).padStart(2, "0");
-
-  return `${day}/${month}`;
-}
-
 const AppointmentsCard = forwardRef<
   AppointmentsCardRef,
   {
@@ -65,7 +57,7 @@ const AppointmentsCard = forwardRef<
   const [loading, setLoading] = useState(true);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
 
-  const today = new Date().toISOString().split("T")[0];
+  const today = toIsoDateString();
 
   const fetchAppointments = async () => {
     setLoading(true);
@@ -77,7 +69,7 @@ const AppointmentsCard = forwardRef<
 
       const { data: userInfo } = await supabase
         .from("professionals")
-        .select("*")
+        .select("id")
         .eq("name", name)
         .single();
 
@@ -88,19 +80,7 @@ const AppointmentsCard = forwardRef<
         .eq("date", currentDate ?? today)
         .order("time", { ascending: order === "asc" });
 
-      const { data: professional } = await supabase
-        .from("professionals")
-        .select("*")
-        .eq("name", name)
-        .single();
-
-      const formattedDate = formatDateToDayMonth(currentDate ?? today);
-
-      if (professional.available_days?.[formattedDate]) {
-        setAppointments(appointmentsData || []);
-      } else {
-        setAppointments([]);
-      }
+      setAppointments(appointmentsData || []);
     } catch (error) {
       console.error("Erro ao carregar agendamentos:", error);
     } finally {
