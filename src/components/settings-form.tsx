@@ -597,9 +597,6 @@ export default function SettingsForm({
                             ))}
                           </SelectContent>
                         </Select>
-                        <p className="mt-1 font-mono text-[10px] text-zinc-500">
-                          Passo das opções de início e fim
-                        </p>
                       </div>
                     </div>
                     {generatedSlots.length === 0 ? (
