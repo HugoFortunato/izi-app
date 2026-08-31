@@ -3,80 +3,17 @@
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { professionalAcceptsBookings } from "@/lib/subscription-access";
-import {
-  buildBookingWhatsAppMessage,
-  buildWhatsAppUrl,
-  getAppointmentManageUrl,
-  toWhatsAppPhoneDigits,
-} from "@/lib/whatsapp-messages";
-
 export type ScheduleState =
   | {
       success: true;
       error?: undefined;
-      whatsappUrl?: string;
-      appointmentId?: number;
+      appointmentId?: number | string;
       message?: string;
+      /** Slot the appointment had before a reschedule, for the WhatsApp text. */
+      previousDate?: string;
+      previousTime?: string;
     }
   | { success?: false; error: string };
-
-async function getProfessionalOwnerPhone(
-  professionalId: string,
-  userId: string | null | undefined
-): Promise<string | null> {
-  const admin = createAdminClient();
-
-  const { data: professional } = await admin
-    .from("professionals")
-    .select("phone")
-    .eq("id", professionalId)
-    .maybeSingle();
-
-  const fromRow = toWhatsAppPhoneDigits(professional?.phone ?? null);
-
-  if (fromRow) {
-    return fromRow;
-  }
-
-  if (!userId) {
-    return null;
-  }
-
-  try {
-    const { data, error } = await admin.auth.admin.getUserById(userId);
-
-    if (error || !data.user) {
-      console.error("WhatsApp: falha ao buscar dono da agenda", error?.message);
-      return null;
-    }
-
-    const meta = data.user.user_metadata as Record<string, unknown> | undefined;
-    const rawPhone =
-      (typeof meta?.phone === "string" && meta.phone) ||
-      (typeof meta?.telefone === "string" && meta.telefone) ||
-      data.user.phone ||
-      null;
-
-    const fromAuth = toWhatsAppPhoneDigits(rawPhone);
-
-    // Keep professionals.phone in sync for the next public booking.
-    if (fromAuth) {
-      const localPhone = fromAuth.startsWith("55")
-        ? fromAuth.slice(2)
-        : fromAuth;
-
-      await admin
-        .from("professionals")
-        .update({ phone: localPhone })
-        .eq("id", professionalId);
-    }
-
-    return fromAuth;
-  } catch (error) {
-    console.error("WhatsApp: erro ao resolver telefone do profissional", error);
-    return null;
-  }
-}
 
 export async function doSchedule(
   _prevState: ScheduleState,
@@ -138,38 +75,7 @@ export async function doSchedule(
     return { error: "Erro ao agendar. Tente novamente." };
   }
 
-  const appointmentId = inserted.id as number;
-  const manageUrl = getAppointmentManageUrl(professional_id, appointmentId);
-  const message = buildBookingWhatsAppMessage({
-    date,
-    time,
-    reason,
-    appointmentId,
-    manageUrl,
-  });
-
-  const professionalPhone = await getProfessionalOwnerPhone(
-    professional_id,
-    professional?.user_id
-  );
-
-  if (!professionalPhone) {
-    console.error(
-      "WhatsApp: telefone do profissional não encontrado",
-      professional_id,
-      professional?.user_id
-    );
-
-    return { success: true, appointmentId };
-  }
-
-  const whatsappUrl = buildWhatsAppUrl(professionalPhone, message);
-
-  if (!whatsappUrl) {
-    return { success: true, appointmentId };
-  }
-
-  return { success: true, whatsappUrl, appointmentId };
+  return { success: true, appointmentId: inserted.id as number };
 }
 
 export async function doReschedule(
@@ -203,7 +109,7 @@ export async function doReschedule(
 
   const { data: appointment } = await admin
     .from("appointments")
-    .select("id, professional_id")
+    .select("id, professional_id, date, time")
     .eq("id", appointmentId)
     .maybeSingle();
 
@@ -236,7 +142,13 @@ export async function doReschedule(
   revalidatePath("/appointments");
   revalidatePath("/dashboard");
 
-  return { success: true, message: "Horário reagendado." };
+  return {
+    success: true,
+    message: "Horário reagendado.",
+    appointmentId,
+    previousDate: appointment.date,
+    previousTime: appointment.time,
+  };
 }
 
 export async function doCancelAppointment(

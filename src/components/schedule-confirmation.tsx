@@ -11,20 +11,7 @@ import {
 } from "@/components/auth/styles";
 import { ProfessionalData } from "@/components/schedule-form";
 import ManageAppointment from "@/components/manage-appointment";
-import {
-  getAppointmentManageUrl,
-  whatsappStorageKey,
-} from "@/lib/whatsapp-messages";
-
-function whatsappUrlHasPhone(url: string): boolean {
-  try {
-    const parsed = new URL(url);
-    const phone = parsed.searchParams.get("phone");
-    return Boolean(phone && phone.replace(/\D/g, "").length >= 12);
-  } catch {
-    return /wa\.me\/\d{12,}/.test(url);
-  }
-}
+import { getAppointmentManageUrl } from "@/lib/whatsapp-messages";
 
 export default function ScheduleConfirmation({
   professionalId,
@@ -32,6 +19,8 @@ export default function ScheduleConfirmation({
   appointmentId,
   date,
   time,
+  mode = "create",
+  whatsappUrl,
 }: {
   professionalId: string;
   professionalData: ProfessionalData;
@@ -39,11 +28,13 @@ export default function ScheduleConfirmation({
   date: string;
   time: string;
   weekday: string;
+  mode?: "create" | "reschedule";
+  whatsappUrl: string | null;
 }) {
   const [managing, setManaging] = useState(false);
-  const [whatsappUrl, setWhatsappUrl] = useState<string | null>(null);
   const openedRef = useRef(false);
 
+  const isReschedule = mode === "reschedule";
   const professionalName = professionalData?.name || "o profissional";
   const formattedDate = date
     ? date.split("-").reverse().join("/").slice(0, 5)
@@ -53,46 +44,33 @@ export default function ScheduleConfirmation({
     : "";
 
   useEffect(() => {
-    if (!appointmentId) {
+    if (!whatsappUrl) {
       return;
     }
-
-    let url: string | null = null;
-
-    try {
-      url = sessionStorage.getItem(whatsappStorageKey(appointmentId));
-      if (url) {
-        sessionStorage.removeItem(whatsappStorageKey(appointmentId));
-      }
-    } catch {
-      url = null;
-    }
-
-    // Only keep links that target the professional's number.
-    if (url && !whatsappUrlHasPhone(url)) {
-      url = null;
-    }
-
-    setWhatsappUrl(url);
-
-    if (openedRef.current || !url) {
-      return;
-    }
-
-    openedRef.current = true;
 
     const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
     const timer = window.setTimeout(() => {
-      if (isMobile) {
-        window.location.assign(url);
+      if (openedRef.current) {
         return;
       }
 
-      window.open(url, "_blank", "noopener,noreferrer");
+      openedRef.current = true;
+
+      if (isMobile) {
+        window.location.assign(whatsappUrl);
+        return;
+      }
+
+      // No user gesture here, so the popup blocker may refuse the new tab.
+      const opened = window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+
+      if (!opened) {
+        window.location.assign(whatsappUrl);
+      }
     }, 350);
 
     return () => window.clearTimeout(timer);
-  }, [appointmentId]);
+  }, [whatsappUrl]);
 
   if (managing && appointmentId) {
     return (
@@ -106,14 +84,18 @@ export default function ScheduleConfirmation({
 
   return (
     <AuthShell
-      kicker="agenda · confirmado"
-      title="Horário reservado."
-      description={`Seu agendamento com ${professionalName} está confirmado.`}
+      kicker={isReschedule ? "agenda · reagendado" : "agenda · confirmado"}
+      title={isReschedule ? "Novo horário reservado." : "Horário reservado."}
+      description={
+        isReschedule
+          ? `Seu reagendamento com ${professionalName} está confirmado.`
+          : `Seu agendamento com ${professionalName} está confirmado.`
+      }
     >
       <div className="space-y-8">
         <div className="lg:hidden">
           <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-zinc-500">
-            agenda · confirmado
+            {isReschedule ? "agenda · reagendado" : "agenda · confirmado"}
           </p>
         </div>
 
@@ -122,7 +104,9 @@ export default function ScheduleConfirmation({
             <Check className="h-5 w-5 text-emerald-300" />
           </div>
           <h2 className="mt-5 text-3xl font-medium tracking-tight text-zinc-100">
-            Agendamento confirmado
+            {isReschedule
+              ? "Reagendamento confirmado"
+              : "Agendamento confirmado"}
           </h2>
           <p className="mt-2 text-zinc-400">
             Horário com {professionalName}

@@ -11,6 +11,11 @@ export function formatAppointmentDayMonth(isoDate: string): string {
   return `${day}/${month}`;
 }
 
+/** DB may hand back "14:00:00"; the UI always speaks in "14:00". */
+export function formatAppointmentTime(time: string): string {
+  return /^\d{2}:\d{2}:\d{2}$/.test(time) ? time.slice(0, 5) : time;
+}
+
 export function getAppointmentManageUrl(
   professionalId: string,
   appointmentId: number | string
@@ -54,6 +59,48 @@ export function buildBookingWhatsAppMessage({
   return lines.join("\n");
 }
 
+export function buildRescheduleWhatsAppMessage({
+  date,
+  time,
+  previousDate,
+  previousTime,
+  clientName,
+  appointmentId,
+  manageUrl,
+}: {
+  date: string;
+  time: string;
+  previousDate?: string | null;
+  previousTime?: string | null;
+  clientName?: string | null;
+  appointmentId: number | string;
+  manageUrl: string;
+}): string {
+  const lines = ["Olá! Acabei de reagendar meu horário.", ""];
+
+  const trimmedName = clientName?.trim();
+
+  if (trimmedName) {
+    lines.push(`Nome: ${trimmedName}`);
+  }
+
+  if (previousDate && previousTime) {
+    lines.push(
+      `Antes: ${formatAppointmentDayMonth(previousDate)} às ${formatAppointmentTime(previousTime)}`
+    );
+  }
+
+  lines.push(
+    `Agora: ${formatAppointmentDayMonth(date)} às ${formatAppointmentTime(time)}`,
+    `Código: ${appointmentId}`,
+    "",
+    "Para reagendar ou cancelar:",
+    manageUrl
+  );
+
+  return lines.join("\n");
+}
+
 export function buildWhatsAppUrl(
   phoneDigits: string | null | undefined,
   message: string
@@ -84,8 +131,4 @@ export function toWhatsAppPhoneDigits(
   }
 
   return `55${digits}`;
-}
-
-export function whatsappStorageKey(appointmentId: string | number): string {
-  return `izi-wa-${appointmentId}`;
 }

@@ -1,4 +1,5 @@
 import ScheduleConfirmation from "@/components/schedule-confirmation";
+import { getConfirmationWhatsAppUrl } from "@/lib/appointment-whatsapp";
 import { getPublicProfessional } from "@/lib/professionals-public";
 
 interface PageProps {
@@ -8,6 +9,9 @@ interface PageProps {
     date?: string;
     time?: string;
     weekday?: string;
+    mode?: string;
+    prevDate?: string;
+    prevTime?: string;
   }>;
 }
 
@@ -16,7 +20,8 @@ export default async function ConfirmationPage({
   searchParams,
 }: PageProps) {
   const { id } = await params;
-  const { appointmentId, date, time, weekday } = await searchParams;
+  const { appointmentId, date, time, weekday, mode, prevDate, prevTime } =
+    await searchParams;
   const data = await getPublicProfessional(id);
 
   if (!data) {
@@ -34,14 +39,27 @@ export default async function ConfirmationPage({
     );
   }
 
+  const confirmationMode = mode === "reschedule" ? "reschedule" : "create";
+  const whatsappUrl = await getConfirmationWhatsAppUrl({
+    professionalId: id,
+    appointmentId: appointmentId ?? "",
+    mode: confirmationMode,
+    previousDate: prevDate,
+    previousTime: prevTime,
+  });
+
   return (
     <ScheduleConfirmation
+      // Remount on every new booking so the WhatsApp handoff runs again.
+      key={`${appointmentId}-${date}-${time}-${confirmationMode}`}
       professionalId={id}
       professionalData={data}
       appointmentId={appointmentId ?? ""}
       date={date ?? ""}
       time={time ?? ""}
       weekday={weekday ?? ""}
+      mode={confirmationMode}
+      whatsappUrl={whatsappUrl}
     />
   );
 }

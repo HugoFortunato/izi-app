@@ -14,9 +14,9 @@ import { createClient } from "@/utils/supabase/client";
 import {
   doSchedule,
   doReschedule,
+  type ScheduleState,
 } from "@/app/(schedule)/schedule/[id]/actions";
 import { cn } from "@/lib/utils";
-import { whatsappStorageKey } from "@/lib/whatsapp-messages";
 import AuthShell from "@/components/auth/auth-shell";
 import {
   authErrorClass,
@@ -41,15 +41,6 @@ export interface ProfessionalData {
   name: string;
   available_days: AvailableDays | Record<string, string[]> | null;
 }
-
-type ScheduleState =
-  | {
-      success: true;
-      error?: undefined;
-      whatsappUrl?: string;
-      appointmentId?: number;
-    }
-  | { success?: false; error: string };
 
 export default function ScheduleForm({
   professionalId,
@@ -210,39 +201,37 @@ export default function ScheduleForm({
   useEffect(() => {
     if (state?.success) {
       if (isReschedule) {
-        toast.success("Reagendamento solicitado!", {
+        toast.success("Reagendamento confirmado!", {
           description: `Novo horário: ${form.selectedDate} às ${form.selectedTime}`,
           duration: 5000,
         });
-        return;
+      } else {
+        toast.success("Agendamento realizado com sucesso!", {
+          description: `Seu agendamento foi confirmado para ${form.selectedDate} às ${form.selectedTime}`,
+          duration: 5000,
+        });
       }
-
-      toast.success("Agendamento realizado com sucesso!", {
-        description: `Seu agendamento foi confirmado para ${form.selectedDate} às ${form.selectedTime}`,
-        duration: 5000,
-      });
 
       const appointmentId = String(state.appointmentId ?? "");
 
-      // window.open here is blocked on mobile (not a direct tap). Hand off to
-      // the confirmation page, which opens WhatsApp more reliably.
-      if (state.whatsappUrl && appointmentId) {
-        try {
-          sessionStorage.setItem(
-            whatsappStorageKey(appointmentId),
-            state.whatsappUrl
-          );
-        } catch {
-          // Private mode / quota — confirmation still shows a WhatsApp button.
-        }
-      }
-
+      // The confirmation page builds the WhatsApp link and opens it, since
+      // window.open here is blocked on mobile (not a direct tap).
       const params = new URLSearchParams({
         appointmentId,
         date: form.selectedDate,
         time: form.selectedTime,
         weekday: form.selectedWeekday,
       });
+
+      if (isReschedule) {
+        params.set("mode", "reschedule");
+
+        if (state.previousDate && state.previousTime) {
+          params.set("prevDate", state.previousDate);
+          params.set("prevTime", state.previousTime);
+        }
+      }
+
       router.push(
         `/schedule/${professionalId}/confirmation?${params.toString()}`
       );
