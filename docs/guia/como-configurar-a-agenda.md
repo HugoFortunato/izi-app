@@ -37,15 +37,14 @@ Marque no calendário os dias do mês em que você vai atender.
 
 A cada seleção, os dias escolhidos aparecem listados à direita (data e dia da semana).
 
-## 4. Definir a jornada e os intervalos
+## 4. Definir a jornada e o tempo de agendamento
 
 Com os dias selecionados, configure:
 
 - **Início** e **fim** da jornada de trabalho
-- **Intervalo** entre os atendimentos (duração de cada sessão)
-- **Intervalo de início** — o espaçamento entre o começo de cada horário
+- **Tempo de agendamento** — o espaçamento entre o começo de cada horário
 
-Exemplo: se a jornada começa às 6h e o intervalo de início é de 20 minutos, os horários seguintes serão 6:20, 6:40 e assim por diante, até o último horário da jornada.
+Exemplo: se a jornada começa às 6h e o tempo de agendamento é de 20 minutos, os horários seguintes serão 6:20, 6:40 e assim por diante, até o último horário da jornada.
 
 <p align="center">
   <img src="imagens/passos-05-06.png" alt="Passos 5 e 6 — ajustar os horários e copiar o link da agenda" width="420" />
@@ -53,7 +52,7 @@ Exemplo: se a jornada começa às 6h e o intervalo de início é de 20 minutos, 
 
 ## 5. Ajustar os horários e salvar
 
-Com o dia selecionado (neste exemplo, 01/09), os horários são calculados com base no início e no fim da jornada, considerando o intervalo entre os atendimentos.
+Com o dia selecionado (neste exemplo, 01/09), os horários são calculados com base no início e no fim da jornada, considerando o tempo de agendamento.
 
 Você pode marcar ou desmarcar os horários em que estará disponível. Se o almoço for entre 12h e 13:20, desmarque, por exemplo, **12:00** e **12:40**: o último horário antes do almoço fica **11:20** e o primeiro depois, **13:20**.
 

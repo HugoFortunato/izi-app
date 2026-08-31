@@ -35,15 +35,13 @@ import {
   authSecondaryButtonClass,
 } from "@/components/auth/styles";
 import {
+  APPOINTMENT_DURATION_OPTIONS,
   buildWorkdayTimeOptions,
-  DEFAULT_START_STEP,
-  DEFAULT_SLOT_INTERVAL,
+  DEFAULT_APPOINTMENT_DURATION,
   DEFAULT_WORKDAY_END,
   DEFAULT_WORKDAY_START,
   generateTimeSlots,
-  SLOT_INTERVAL_OPTIONS,
   snapToClosestOption,
-  START_STEP_OPTIONS,
 } from "@/lib/time-slots";
 
 export type SupabaseUserResponse = {
@@ -98,10 +96,11 @@ export default function SettingsForm({
   const [activeDay, setActiveDay] = useState<DayKey | null>(null);
   const [workdayStart, setWorkdayStart] = useState(DEFAULT_WORKDAY_START);
   const [workdayEnd, setWorkdayEnd] = useState(DEFAULT_WORKDAY_END);
-  const [slotInterval, setSlotInterval] = useState(DEFAULT_SLOT_INTERVAL);
-  const [startStep, setStartStep] = useState(DEFAULT_START_STEP);
+  const [appointmentDuration, setAppointmentDuration] = useState(
+    DEFAULT_APPOINTMENT_DURATION
+  );
 
-  const workdayTimeOptions = buildWorkdayTimeOptions(startStep);
+  const workdayTimeOptions = buildWorkdayTimeOptions(appointmentDuration);
   const isRangeMode = selectionMode === "range";
   const hasPeriod = isRangeMode
     ? Boolean(startDate && endDate)
@@ -122,8 +121,13 @@ export default function SettingsForm({
   const generatedSlots = generateTimeSlots(
     workdayStart,
     workdayEnd,
-    slotInterval
+    appointmentDuration
   );
+
+  const currentDayTimes = currentDay ? (availableDays[currentDay] ?? []) : [];
+  const allTimesSelected =
+    generatedSlots.length > 0 &&
+    generatedSlots.every((time) => currentDayTimes.includes(time));
 
   const applySlotsToDay = (day: DayKey, slots: string[]) => {
     setAvailableDays((prev) => ({
@@ -261,31 +265,38 @@ export default function SettingsForm({
     });
   };
 
-  const regenerateCurrentDay = () => {
+  const toggleAllTimesForCurrentDay = () => {
     if (!currentDay) return;
 
     if (generatedSlots.length === 0) {
-      toast.error("Ajuste início, fim e intervalo para gerar horários.");
+      toast.error(
+        "Ajuste início, fim e o tempo de agendamento para gerar horários."
+      );
+      return;
+    }
+
+    if (allTimesSelected) {
+      applySlotsToDay(currentDay, []);
+      toast.success(`Horários de ${currentDay} desmarcados`);
       return;
     }
 
     applySlotsToDay(currentDay, generatedSlots);
-    toast.success("Horários gerados para este dia");
+    toast.success(`Todos os horários de ${currentDay} marcados`);
   };
 
   const handleWorkdayChange = (
-    field: "start" | "end" | "interval" | "startStep",
+    field: "start" | "end" | "duration",
     value: string
   ) => {
     if (field === "start") setWorkdayStart(value);
     if (field === "end") setWorkdayEnd(value);
-    if (field === "interval") setSlotInterval(Number(value));
 
-    if (field === "startStep") {
-      const nextStep = Number(value);
-      const nextOptions = buildWorkdayTimeOptions(nextStep);
+    if (field === "duration") {
+      const nextDuration = Number(value);
+      const nextOptions = buildWorkdayTimeOptions(nextDuration);
 
-      setStartStep(nextStep);
+      setAppointmentDuration(nextDuration);
       setWorkdayStart((current) => snapToClosestOption(current, nextOptions));
       setWorkdayEnd((current) => snapToClosestOption(current, nextOptions));
     }
@@ -358,7 +369,7 @@ export default function SettingsForm({
         </h1>
         <p className="mt-2 max-w-xl text-zinc-400">
           Escolha o período da agenda, marque os dias, defina a jornada e o
-          intervalo entre atendimentos. O cliente só vê o que você liberar.
+          tempo de agendamento. O cliente só vê o que você liberar.
         </p>
       </div>
 
@@ -587,10 +598,10 @@ export default function SettingsForm({
                       03 · jornada
                     </p>
                     <p className="mt-2 text-sm text-zinc-400">
-                      Início e fim do dia de trabalho, e quanto dura cada
-                      atendimento. Os horários são gerados nessa janela.
+                      Início e fim do dia de trabalho, e o tempo de cada
+                      agendamento. Os horários são gerados nessa janela.
                     </p>
-                    <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                       <div>
                         <Label className={authLabelClass}>Início</Label>
                         <Select
@@ -640,44 +651,20 @@ export default function SettingsForm({
                         </Select>
                       </div>
                       <div>
-                        <Label className={authLabelClass}>Intervalo</Label>
-                        <Select
-                          value={String(slotInterval)}
-                          onValueChange={(value) =>
-                            handleWorkdayChange("interval", value)
-                          }
-                        >
-                          <SelectTrigger className={workdaySelectTriggerClass}>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent className={workdaySelectContentClass}>
-                            {SLOT_INTERVAL_OPTIONS.map((option) => (
-                              <SelectItem
-                                key={option.value}
-                                value={String(option.value)}
-                                className={workdaySelectItemClass}
-                              >
-                                {option.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div>
                         <Label className={authLabelClass}>
-                          Intervalo de início
+                          Tempo de agendamento
                         </Label>
                         <Select
-                          value={String(startStep)}
+                          value={String(appointmentDuration)}
                           onValueChange={(value) =>
-                            handleWorkdayChange("startStep", value)
+                            handleWorkdayChange("duration", value)
                           }
                         >
                           <SelectTrigger className={workdaySelectTriggerClass}>
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent className={workdaySelectContentClass}>
-                            {START_STEP_OPTIONS.map((option) => (
+                            {APPOINTMENT_DURATION_OPTIONS.map((option) => (
                               <SelectItem
                                 key={option.value}
                                 value={String(option.value)}
@@ -692,8 +679,8 @@ export default function SettingsForm({
                     </div>
                     {generatedSlots.length === 0 ? (
                       <p className="mt-3 font-mono text-xs text-amber-200/90">
-                        O fim precisa ser depois do início, com intervalo que
-                        caiba na jornada.
+                        O fim precisa ser depois do início, com um tempo de
+                        agendamento que caiba na jornada.
                       </p>
                     ) : (
                       <p className="mt-3 font-mono text-xs text-zinc-500">
@@ -733,8 +720,8 @@ export default function SettingsForm({
                     {currentDay ? (
                       <>
                         <p className="mt-4 text-sm text-zinc-400">
-                          Horários para {currentDay}. Desmarque o que não quiser
-                          atender.
+                          Horários para {currentDay}. Marque todos de uma vez no
+                          botão abaixo, ou desmarque o que não quiser atender.
                         </p>
                         <div className="mt-3 flex flex-wrap gap-2">
                           {generatedSlots.map((time) => {
@@ -760,10 +747,12 @@ export default function SettingsForm({
                               "w-auto px-4",
                               authSecondaryButtonClass
                             )}
-                            onClick={regenerateCurrentDay}
+                            onClick={toggleAllTimesForCurrentDay}
                             disabled={generatedSlots.length === 0}
                           >
-                            Gerar horários neste dia
+                            {allTimesSelected
+                              ? "Desmarcar todos os horários"
+                              : "Marcar todos os horários"}
                           </Button>
                           {selectedDayKeys.length > 1 && (
                             <Button

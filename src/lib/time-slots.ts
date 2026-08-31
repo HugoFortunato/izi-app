@@ -31,13 +31,13 @@ export function minutesToTime(totalMinutes: number): string {
 }
 
 /**
- * Slot starts from workday start until before end, stepping by interval.
+ * Slot starts from workday start until before end, stepping by duration.
  * Example: 08:00–17:00, 120 min → 08:00, 10:00, 12:00, 14:00, 16:00
  */
 export function generateTimeSlots(
   start: string,
   end: string,
-  intervalMinutes: number
+  durationMinutes: number
 ): string[] {
   const startMin = timeToMinutes(start);
   const endMin = timeToMinutes(end);
@@ -45,8 +45,8 @@ export function generateTimeSlots(
   if (
     !Number.isFinite(startMin) ||
     !Number.isFinite(endMin) ||
-    !Number.isInteger(intervalMinutes) ||
-    intervalMinutes < 1 ||
+    !Number.isInteger(durationMinutes) ||
+    durationMinutes < 1 ||
     startMin >= endMin
   ) {
     return [];
@@ -54,7 +54,7 @@ export function generateTimeSlots(
 
   const slots: string[] = [];
 
-  for (let t = startMin; t < endMin; t += intervalMinutes) {
+  for (let t = startMin; t < endMin; t += durationMinutes) {
     slots.push(minutesToTime(t));
   }
 
@@ -100,15 +100,9 @@ export function snapToClosestOption(time: string, options: string[]): string {
   );
 }
 
-export const START_STEP_OPTIONS = [
+export const APPOINTMENT_DURATION_OPTIONS = [
   { value: 10, label: "10 min" },
   { value: 15, label: "15 min" },
-  { value: 20, label: "20 min" },
-  { value: 30, label: "30 min" },
-  { value: 60, label: "1 hora" },
-] as const;
-
-export const SLOT_INTERVAL_OPTIONS = [
   { value: 20, label: "20 min" },
   { value: 30, label: "30 min" },
   { value: 40, label: "40 min" },
@@ -122,5 +116,4 @@ export const SLOT_INTERVAL_OPTIONS = [
 
 export const DEFAULT_WORKDAY_START = "08:00";
 export const DEFAULT_WORKDAY_END = "17:00";
-export const DEFAULT_SLOT_INTERVAL = 40;
-export const DEFAULT_START_STEP = 30;
+export const DEFAULT_APPOINTMENT_DURATION = 30;
