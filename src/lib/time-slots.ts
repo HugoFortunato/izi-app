@@ -61,10 +61,52 @@ export function generateTimeSlots(
   return slots;
 }
 
-export const WORKDAY_TIME_OPTIONS = [
-  ...generateTimeSlots("06:00", "23:00", 30),
-  "23:00",
-];
+const WORKDAY_FIRST_OPTION = "06:00";
+const WORKDAY_LAST_OPTION = "23:00";
+
+/** Selectable start/end times, stepping by `stepMinutes` (e.g. 20 → 06:20). */
+export function buildWorkdayTimeOptions(stepMinutes: number): string[] {
+  if (!Number.isInteger(stepMinutes) || stepMinutes < 1) {
+    return [WORKDAY_FIRST_OPTION, WORKDAY_LAST_OPTION];
+  }
+
+  return [
+    ...generateTimeSlots(
+      WORKDAY_FIRST_OPTION,
+      WORKDAY_LAST_OPTION,
+      stepMinutes
+    ),
+    WORKDAY_LAST_OPTION,
+  ];
+}
+
+/** Closest option to `time`, so changing the step never leaves an invalid value. */
+export function snapToClosestOption(time: string, options: string[]): string {
+  if (options.includes(time)) {
+    return time;
+  }
+
+  const target = timeToMinutes(time);
+
+  if (!Number.isFinite(target) || options.length === 0) {
+    return options[0] ?? time;
+  }
+
+  return options.reduce((closest, option) =>
+    Math.abs(timeToMinutes(option) - target) <
+    Math.abs(timeToMinutes(closest) - target)
+      ? option
+      : closest
+  );
+}
+
+export const START_STEP_OPTIONS = [
+  { value: 10, label: "10 min" },
+  { value: 15, label: "15 min" },
+  { value: 20, label: "20 min" },
+  { value: 30, label: "30 min" },
+  { value: 60, label: "1 hora" },
+] as const;
 
 export const SLOT_INTERVAL_OPTIONS = [
   { value: 20, label: "20 min" },
@@ -81,3 +123,4 @@ export const SLOT_INTERVAL_OPTIONS = [
 export const DEFAULT_WORKDAY_START = "08:00";
 export const DEFAULT_WORKDAY_END = "17:00";
 export const DEFAULT_SLOT_INTERVAL = 40;
+export const DEFAULT_START_STEP = 30;

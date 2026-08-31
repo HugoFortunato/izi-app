@@ -33,12 +33,15 @@ import {
   authSecondaryButtonClass,
 } from "@/components/auth/styles";
 import {
+  buildWorkdayTimeOptions,
+  DEFAULT_START_STEP,
   DEFAULT_SLOT_INTERVAL,
   DEFAULT_WORKDAY_END,
   DEFAULT_WORKDAY_START,
   generateTimeSlots,
   SLOT_INTERVAL_OPTIONS,
-  WORKDAY_TIME_OPTIONS,
+  snapToClosestOption,
+  START_STEP_OPTIONS,
 } from "@/lib/time-slots";
 
 export type SupabaseUserResponse = {
@@ -91,7 +94,9 @@ export default function SettingsForm({
   const [workdayStart, setWorkdayStart] = useState(DEFAULT_WORKDAY_START);
   const [workdayEnd, setWorkdayEnd] = useState(DEFAULT_WORKDAY_END);
   const [slotInterval, setSlotInterval] = useState(DEFAULT_SLOT_INTERVAL);
+  const [startStep, setStartStep] = useState(DEFAULT_START_STEP);
 
+  const workdayTimeOptions = buildWorkdayTimeOptions(startStep);
   const isRangeMode = selectionMode === "range";
   const hasPeriod = isRangeMode
     ? Boolean(startDate && endDate)
@@ -244,12 +249,21 @@ export default function SettingsForm({
   };
 
   const handleWorkdayChange = (
-    field: "start" | "end" | "interval",
+    field: "start" | "end" | "interval" | "startStep",
     value: string
   ) => {
     if (field === "start") setWorkdayStart(value);
     if (field === "end") setWorkdayEnd(value);
     if (field === "interval") setSlotInterval(Number(value));
+
+    if (field === "startStep") {
+      const nextStep = Number(value);
+      const nextOptions = buildWorkdayTimeOptions(nextStep);
+
+      setStartStep(nextStep);
+      setWorkdayStart((current) => snapToClosestOption(current, nextOptions));
+      setWorkdayEnd((current) => snapToClosestOption(current, nextOptions));
+    }
   };
 
   const replicateTimes = () => {
@@ -485,7 +499,7 @@ export default function SettingsForm({
                       Início e fim do dia de trabalho, e quanto dura cada
                       atendimento. Os horários são gerados nessa janela.
                     </p>
-                    <div className="mt-4 grid gap-4 sm:grid-cols-3">
+                    <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                       <div>
                         <Label className={authLabelClass}>Início</Label>
                         <Select
@@ -498,7 +512,7 @@ export default function SettingsForm({
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent className={workdaySelectContentClass}>
-                            {WORKDAY_TIME_OPTIONS.map((time) => (
+                            {workdayTimeOptions.map((time) => (
                               <SelectItem
                                 key={time}
                                 value={time}
@@ -522,7 +536,7 @@ export default function SettingsForm({
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent className={workdaySelectContentClass}>
-                            {WORKDAY_TIME_OPTIONS.map((time) => (
+                            {workdayTimeOptions.map((time) => (
                               <SelectItem
                                 key={time}
                                 value={time}
@@ -557,6 +571,35 @@ export default function SettingsForm({
                             ))}
                           </SelectContent>
                         </Select>
+                      </div>
+                      <div>
+                        <Label className={authLabelClass}>
+                          Intervalo de início
+                        </Label>
+                        <Select
+                          value={String(startStep)}
+                          onValueChange={(value) =>
+                            handleWorkdayChange("startStep", value)
+                          }
+                        >
+                          <SelectTrigger className={workdaySelectTriggerClass}>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent className={workdaySelectContentClass}>
+                            {START_STEP_OPTIONS.map((option) => (
+                              <SelectItem
+                                key={option.value}
+                                value={String(option.value)}
+                                className={workdaySelectItemClass}
+                              >
+                                {option.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <p className="mt-1 font-mono text-[10px] text-zinc-500">
+                          Passo das opções de início e fim
+                        </p>
                       </div>
                     </div>
                     {generatedSlots.length === 0 ? (
