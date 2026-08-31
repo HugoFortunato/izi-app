@@ -6,6 +6,10 @@ import { Loader } from "lucide-react";
 import Cookies from "js-cookie";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import {
+  getBusinessDaysUntilEndDate,
+  normalizeCalendarDate,
+} from "@/lib/calendar-dates";
 
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -34,44 +38,6 @@ import {
   SLOT_INTERVAL_OPTIONS,
   WORKDAY_TIME_OPTIONS,
 } from "@/lib/time-slots";
-
-function getBusinessDaysUntilEndDate(endDate?: Date): Array<{
-  display: string;
-  value: string;
-}> {
-  if (!endDate) {
-    return [];
-  }
-
-  const date = new Date();
-  const result: Array<{ display: string; value: string }> = [];
-  const limitDate = new Date(endDate);
-
-  const weekDays = [
-    "Domingo",
-    "Segunda-feira",
-    "Terça-feira",
-    "Quarta-feira",
-    "Quinta-feira",
-    "Sexta-feira",
-    "Sábado",
-  ];
-
-  while (date <= limitDate) {
-    const dayOfWeek = date.getDay();
-    if (dayOfWeek !== 0) {
-      const day = String(date.getDate()).padStart(2, "0");
-      const month = String(date.getMonth() + 1).padStart(2, "0");
-      const weekDayName = weekDays[dayOfWeek];
-      const value = `${day}/${month}`;
-      const display = `${day}/${month} - ${weekDayName}`;
-      result.push({ display, value });
-    }
-    date.setDate(date.getDate() + 1);
-  }
-
-  return result;
-}
 
 export type SupabaseUserResponse = {
   user: {
@@ -143,20 +109,20 @@ export default function SettingsForm({
       return;
     }
 
-    const normalizedEndDate = new Date(
-      selectedDate.getFullYear(),
-      selectedDate.getMonth(),
-      selectedDate.getDate(),
-      23,
-      59,
-      59
+    const normalizedEndDate = normalizeCalendarDate(selectedDate);
+    const validDayKeys = new Set(
+      getBusinessDaysUntilEndDate(normalizedEndDate).map((day) => day.value)
     );
 
-    const formattedEndDate = format(selectedDate, "dd/MM/yyyy");
     setEndDate(normalizedEndDate);
+    setAvailableDays((prev) =>
+      Object.fromEntries(
+        Object.entries(prev).filter(([key]) => validDayKeys.has(key))
+      )
+    );
 
     toast.success("Último dia da agenda selecionado!", {
-      description: `Até ${formattedEndDate}`,
+      description: `Até ${format(normalizedEndDate, "dd/MM/yyyy")}`,
     });
   };
 
