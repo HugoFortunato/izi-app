@@ -77,6 +77,7 @@ export async function getConfirmationWhatsAppUrl({
           date: appointment.date,
           time: appointment.time,
           reason: appointment.reason,
+          clientName: appointment.client_name,
           appointmentId: appointment.id,
           manageUrl,
         });

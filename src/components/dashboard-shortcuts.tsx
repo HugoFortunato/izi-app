@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { CalendarDays, Clock } from "lucide-react";
+import { CalendarDays, CalendarPlus, Clock } from "lucide-react";
 import { privateCardClass } from "@/components/private/styles";
 import { cn } from "@/lib/utils";
 
@@ -44,6 +44,23 @@ export default function DashboardShortcuts({
           {daysCount} dia{daysCount === 1 ? "" : "s"} · {slotsCount} horário
           {slotsCount === 1 ? "" : "s"} livre
           {slotsCount === 1 ? "" : "s"}
+        </p>
+        <p className="mt-4 font-mono text-xs text-zinc-500 group-hover:text-zinc-300">
+          abrir →
+        </p>
+      </Link>
+
+      <Link
+        href="/settings"
+        className={cn(
+          privateCardClass,
+          "group p-5 transition-colors hover:border-white/20 hover:bg-white/[0.05] sm:col-span-2"
+        )}
+      >
+        <CalendarPlus className="h-4 w-4 text-zinc-500" />
+        <h2 className="mt-4 text-lg tracking-tight">Adicionar dias</h2>
+        <p className="mt-1 text-sm text-zinc-400">
+          Abra novos dias na agenda. Os que já estão publicados continuam no ar.
         </p>
         <p className="mt-4 font-mono text-xs text-zinc-500 group-hover:text-zinc-300">
           abrir →

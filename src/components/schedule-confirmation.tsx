@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
 import { Check } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import {
 } from "@/components/auth/styles";
 import { ProfessionalData } from "@/components/schedule-form";
 import ManageAppointment from "@/components/manage-appointment";
+import { useWhatsAppHandoff } from "@/hooks/useWhatsAppHandoff";
 import { getAppointmentManageUrl } from "@/lib/whatsapp-messages";
 
 export default function ScheduleConfirmation({
@@ -32,7 +33,8 @@ export default function ScheduleConfirmation({
   whatsappUrl: string | null;
 }) {
   const [managing, setManaging] = useState(false);
-  const openedRef = useRef(false);
+
+  useWhatsAppHandoff(whatsappUrl);
 
   const isReschedule = mode === "reschedule";
   const professionalName = professionalData?.name || "o profissional";
@@ -42,35 +44,6 @@ export default function ScheduleConfirmation({
   const manageUrl = appointmentId
     ? getAppointmentManageUrl(professionalId, appointmentId)
     : "";
-
-  useEffect(() => {
-    if (!whatsappUrl) {
-      return;
-    }
-
-    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-    const timer = window.setTimeout(() => {
-      if (openedRef.current) {
-        return;
-      }
-
-      openedRef.current = true;
-
-      if (isMobile) {
-        window.location.assign(whatsappUrl);
-        return;
-      }
-
-      // No user gesture here, so the popup blocker may refuse the new tab.
-      const opened = window.open(whatsappUrl, "_blank", "noopener,noreferrer");
-
-      if (!opened) {
-        window.location.assign(whatsappUrl);
-      }
-    }, 350);
-
-    return () => window.clearTimeout(timer);
-  }, [whatsappUrl]);
 
   if (managing && appointmentId) {
     return (

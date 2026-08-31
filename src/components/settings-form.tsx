@@ -10,8 +10,10 @@ import {
   getBusinessDaysInRange,
   normalizeCalendarDate,
   sortCalendarDates,
+  sortDayKeys,
   toCalendarDayOption,
 } from "@/lib/calendar-dates";
+import type { AvailableDays as PublishedDays } from "@/lib/available-days";
 
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -79,13 +81,16 @@ const workdaySelectItemClass =
 
 export default function SettingsForm({
   professionalData,
+  publishedDays = {},
 }: {
   professionalData: SupabaseUserResponse;
+  publishedDays?: PublishedDays;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [availableDays, setAvailableDays] = useState<AvailableDays>({});
+  const [removedDays, setRemovedDays] = useState<string[]>([]);
   const [selectionMode, setSelectionMode] = useState<SelectionMode>("range");
   const [startDate, setStartDate] = useState<Date | undefined>(undefined);
   const [endDate, setEndDate] = useState<Date | undefined>(undefined);
@@ -107,6 +112,12 @@ export default function SettingsForm({
     : pickedDates.map(toCalendarDayOption);
   const selectedDayKeys = Object.keys(availableDays);
   const currentDay = activeDay && availableDays[activeDay] ? activeDay : null;
+
+  // Days already live on the public link, minus the ones being unpublished now.
+  const keptPublishedDays = sortDayKeys(
+    Object.keys(publishedDays).filter((day) => !removedDays.includes(day))
+  );
+  const hasChanges = selectedDayKeys.length > 0 || removedDays.length > 0;
 
   const generatedSlots = generateTimeSlots(
     workdayStart,
@@ -226,6 +237,20 @@ export default function SettingsForm({
     setActiveDay((current) => (current === day ? null : current));
   };
 
+  const togglePublishedDay = (day: DayKey) => {
+    setRemovedDays((prev) =>
+      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]
+    );
+  };
+
+  const togglePublishedDaysAll = () => {
+    setRemovedDays((prev) =>
+      prev.length === Object.keys(publishedDays).length
+        ? []
+        : Object.keys(publishedDays)
+    );
+  };
+
   const toggleTime = (day: DayKey, time: string) => {
     setAvailableDays((prev) => {
       const times = prev[day] || [];
@@ -292,7 +317,7 @@ export default function SettingsForm({
       ([, times]) => times && times.length > 0
     );
 
-    if (daysWithTimes.length === 0) {
+    if (daysWithTimes.length === 0 && removedDays.length === 0) {
       setError("Selecione pelo menos um dia e seus horários disponíveis");
       return;
     }
@@ -309,6 +334,7 @@ export default function SettingsForm({
         name: professionalData.user.user_metadata.username,
         email: professionalData.user.email,
         available_days: normalizedDays,
+        removed_days: removedDays,
       });
 
       if (activityResponse.success && activityResponse.data) {
@@ -335,6 +361,57 @@ export default function SettingsForm({
           intervalo entre atendimentos. O cliente só vê o que você liberar.
         </p>
       </div>
+
+      {Object.keys(publishedDays).length > 0 && (
+        <section className="mb-6 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-zinc-500">
+            já na agenda
+          </p>
+          <p className="mt-2 text-sm text-zinc-400">
+            Estes dias continuam publicados. O que você montar abaixo é somado a
+            eles.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {sortDayKeys(Object.keys(publishedDays)).map((day) => {
+              const removed = removedDays.includes(day);
+              return (
+                <Button
+                  key={day}
+                  type="button"
+                  size="sm"
+                  className={chipClass(!removed)}
+                  onClick={() => togglePublishedDay(day)}
+                  title={
+                    removed
+                      ? "Toque para manter este dia na agenda"
+                      : "Toque para tirar este dia da agenda"
+                  }
+                >
+                  {removed ? null : <Check className="size-3.5" />}
+                  {day}
+                  <span className="font-mono text-[10px] opacity-60">
+                    {publishedDays[day].length}
+                  </span>
+                </Button>
+              );
+            })}
+          </div>
+          <p className="mt-3 text-xs text-zinc-500">
+            {removedDays.length === 0
+              ? `${keptPublishedDays.length} dia${keptPublishedDays.length === 1 ? "" : "s"} publicado${keptPublishedDays.length === 1 ? "" : "s"}. Toque em um dia para tirá-lo da agenda.`
+              : `${removedDays.length} dia${removedDays.length === 1 ? " sairá" : "s sairão"} da agenda ao salvar.`}
+          </p>
+          <button
+            type="button"
+            onClick={togglePublishedDaysAll}
+            className="mt-3 font-mono text-xs text-zinc-500 hover:text-zinc-200"
+          >
+            {keptPublishedDays.length === 0
+              ? "Manter agenda publicada"
+              : "Limpar agenda publicada"}
+          </button>
+        </section>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
         <section className="h-fit rounded-2xl border border-white/10 bg-white/[0.03] p-5">
@@ -455,11 +532,15 @@ export default function SettingsForm({
                 </p>
                 <p className="mt-2 text-xs text-zinc-500">
                   Um dia só entra na agenda quando ficar claro com o ícone de
-                  check.
+                  check. Dias marcados como “na agenda” já estão publicados, e
+                  selecioná-los aqui troca os horários deles.
                 </p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   {AVAILABLE_DATES.map((dayObj) => {
                     const selected = dayObj.value in availableDays;
+                    const alreadyPublished =
+                      keptPublishedDays.includes(dayObj.value) && !selected;
+
                     return (
                       <Button
                         key={dayObj.value}
@@ -471,11 +552,21 @@ export default function SettingsForm({
                             ? removeDay(dayObj.value)
                             : addDay(dayObj.value)
                         }
+                        title={
+                          alreadyPublished
+                            ? "Este dia já está na agenda. Selecionar aqui substitui os horários dele."
+                            : undefined
+                        }
                       >
                         {selected ? (
                           <Check className="size-3.5" aria-hidden="true" />
                         ) : null}
                         {dayObj.display}
+                        {alreadyPublished ? (
+                          <span className="font-mono text-[10px] opacity-60">
+                            na agenda
+                          </span>
+                        ) : null}
                       </Button>
                     );
                   })}
@@ -709,7 +800,7 @@ export default function SettingsForm({
 
       {error && <div className={cn("mt-6", authErrorClass)}>{error}</div>}
 
-      {hasPeriod && (
+      {(hasPeriod || hasChanges) && (
         <div className="fixed inset-x-0 bottom-0 border-t border-white/5 bg-[#09090b]/90 px-4 py-4 backdrop-blur-md">
           <div className="mx-auto max-w-6xl">
             <Button

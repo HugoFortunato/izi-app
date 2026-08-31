@@ -37,6 +37,7 @@ export default async function SubscribePage() {
       wide
       userName={userName}
       planTag={planTag}
+      showLogout
     >
       <div className="lg:hidden">
         <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-zinc-500">

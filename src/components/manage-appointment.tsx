@@ -18,6 +18,7 @@ import {
   authPrimaryButtonClass,
   authSecondaryButtonClass,
 } from "@/components/auth/styles";
+import { useWhatsAppHandoff } from "@/hooks/useWhatsAppHandoff";
 
 const cancelInitial: ScheduleState = { success: false, error: "" };
 
@@ -39,6 +40,11 @@ export default function ManageAppointment({
   );
 
   const professionalName = professionalData?.name || "o profissional";
+  const cancelWhatsappUrl = cancelState.success
+    ? cancelState.whatsappUrl
+    : undefined;
+
+  useWhatsAppHandoff(cancelWhatsappUrl);
 
   useEffect(() => {
     if (cancelState.success) {
@@ -84,10 +90,25 @@ export default function ManageAppointment({
               Seu horário foi cancelado. Se quiser, marque outro quando
               precisar.
             </p>
+            {cancelWhatsappUrl ? (
+              <p className="mt-3 text-sm text-zinc-500">
+                Abrindo o WhatsApp para avisar {professionalName}…
+              </p>
+            ) : null}
           </div>
+          {cancelWhatsappUrl ? (
+            <Button asChild className={authPrimaryButtonClass}>
+              <a href={cancelWhatsappUrl}>Avisar no WhatsApp</a>
+            </Button>
+          ) : null}
           <Button
             type="button"
-            className={authPrimaryButtonClass}
+            variant={cancelWhatsappUrl ? "ghost" : "default"}
+            className={
+              cancelWhatsappUrl
+                ? authSecondaryButtonClass
+                : authPrimaryButtonClass
+            }
             onClick={() => {
               window.location.href = `/schedule/${professionalId}`;
             }}

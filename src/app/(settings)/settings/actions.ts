@@ -2,8 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/utils/supabase/server";
-
-type AvailableDays = Record<string, string[]>;
+import {
+  mergeAvailableDays,
+  parseAvailableDays,
+  type AvailableDays,
+} from "@/lib/available-days";
 
 interface UserData {
   created_at: string;
@@ -25,10 +28,12 @@ export async function createActivity({
   name,
   email,
   available_days,
+  removed_days = [],
 }: {
   name: string;
   email: string;
   available_days: Record<string, string[]>;
+  removed_days?: string[];
 }): Promise<ScheduleState> {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
@@ -39,13 +44,19 @@ export async function createActivity({
 
   const { data: existing, error: lookupError } = await supabase
     .from("professionals")
-    .select("id")
+    .select("id, available_days")
     .eq("user_id", auth.user.id)
     .maybeSingle();
 
   if (lookupError) {
     return { error: "Erro ao salvar disponibilidade. Tente novamente." };
   }
+
+  const mergedDays = mergeAvailableDays(
+    parseAvailableDays(existing?.available_days),
+    available_days,
+    removed_days
+  );
 
   const phone = toDigits(
     (auth.user.user_metadata?.phone as string | undefined) ?? ""
@@ -55,14 +66,14 @@ export async function createActivity({
     ? supabase
         .from("professionals")
         .update({
-          available_days,
+          available_days: mergedDays,
           ...(phone ? { phone } : {}),
         })
         .eq("user_id", auth.user.id)
     : supabase.from("professionals").insert({
         name,
         email,
-        available_days,
+        available_days: mergedDays,
         user_id: auth.user.id,
         ...(phone ? { phone } : {}),
       });

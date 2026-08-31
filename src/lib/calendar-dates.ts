@@ -59,3 +59,46 @@ export function toCalendarDayOption(day: Date): {
 export function sortCalendarDates(dates: Date[]): Date[] {
   return [...dates].sort((a, b) => a.getTime() - b.getTime());
 }
+
+/**
+ * Availability keys are "dd/MM" with no year, so a day counts as upcoming when
+ * it is still ahead in the current year, or early next year around December.
+ */
+export function isUpcomingDayKey(
+  dayKey: string,
+  now: Date = new Date()
+): boolean {
+  const [day, month] = dayKey.split("/").map(Number);
+
+  if (!Number.isFinite(day) || !Number.isFinite(month)) {
+    return false;
+  }
+
+  const monthIndex = month - 1;
+  const currentMonth = now.getMonth();
+
+  if (monthIndex > currentMonth) {
+    return true;
+  }
+
+  if (monthIndex === currentMonth) {
+    return day >= now.getDate();
+  }
+
+  return currentMonth >= 10 && month <= 3;
+}
+
+/** Sorts "dd/MM" keys, keeping January right after December. */
+export function sortDayKeys(
+  dayKeys: string[],
+  now: Date = new Date()
+): string[] {
+  const rank = (key: string) => {
+    const [day, month] = key.split("/").map(Number);
+    const yearOffset = month - 1 < now.getMonth() ? 12 : 0;
+
+    return (month + yearOffset) * 100 + day;
+  };
+
+  return [...dayKeys].sort((a, b) => rank(a) - rank(b));
+}

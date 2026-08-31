@@ -27,21 +27,29 @@ export function buildBookingWhatsAppMessage({
   date,
   time,
   reason,
+  clientName,
   appointmentId,
   manageUrl,
 }: {
   date: string;
   time: string;
   reason?: string | null;
+  clientName?: string | null;
   appointmentId: number | string;
   manageUrl: string;
 }): string {
-  const lines = [
-    "Olá! Acabei de agendar um horário.",
-    "",
+  const lines = ["Olá! Acabei de agendar um horário.", ""];
+
+  const trimmedName = clientName?.trim();
+
+  if (trimmedName) {
+    lines.push(`Nome: ${trimmedName}`);
+  }
+
+  lines.push(
     `Data: ${formatAppointmentDayMonth(date)}`,
-    `Horário: ${time}`,
-  ];
+    `Horário: ${formatAppointmentTime(time)}`
+  );
 
   const trimmedReason = reason?.trim();
 
@@ -96,6 +104,34 @@ export function buildRescheduleWhatsAppMessage({
     "",
     "Para reagendar ou cancelar:",
     manageUrl
+  );
+
+  return lines.join("\n");
+}
+
+export function buildCancellationWhatsAppMessage({
+  date,
+  time,
+  clientName,
+  appointmentId,
+}: {
+  date: string;
+  time: string;
+  clientName?: string | null;
+  appointmentId: number | string;
+}): string {
+  const lines = ["Olá! Precisei cancelar meu horário.", ""];
+
+  const trimmedName = clientName?.trim();
+
+  if (trimmedName) {
+    lines.push(`Nome: ${trimmedName}`);
+  }
+
+  lines.push(
+    `Data: ${formatAppointmentDayMonth(date)}`,
+    `Horário: ${formatAppointmentTime(time)}`,
+    `Código: ${appointmentId}`
   );
 
   return lines.join("\n");

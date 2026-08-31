@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
+import { LogOut } from "lucide-react";
 
+import { logout } from "@/app/logout/actions";
 import DigitRain from "@/components/landing/digit-rain";
 import HeroCalendar from "@/components/landing/hero-calendar";
 import PlanStatusTag from "@/components/plan-status-tag";
@@ -18,6 +20,7 @@ export default function AuthShell({
   wide = false,
   userName,
   planTag,
+  showLogout = false,
   children,
 }: {
   kicker: string;
@@ -28,6 +31,7 @@ export default function AuthShell({
   wide?: boolean;
   userName?: string;
   planTag?: PlanNavbarTag;
+  showLogout?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -57,6 +61,17 @@ export default function AuthShell({
             >
               Página inicial
             </Link>
+            {showLogout ? (
+              <form action={logout}>
+                <button
+                  type="submit"
+                  className="flex shrink-0 items-center gap-1.5 font-mono text-xs text-zinc-400 hover:text-zinc-100"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  Sair
+                </button>
+              </form>
+            ) : null}
           </div>
         </div>
       </header>

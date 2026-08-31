@@ -3,6 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { professionalAcceptsBookings } from "@/lib/subscription-access";
+import { getProfessionalOwnerPhone } from "@/lib/professional-phone";
+import {
+  buildCancellationWhatsAppMessage,
+  buildWhatsAppUrl,
+} from "@/lib/whatsapp-messages";
 export type ScheduleState =
   | {
       success: true;
@@ -12,6 +17,8 @@ export type ScheduleState =
       /** Slot the appointment had before a reschedule, for the WhatsApp text. */
       previousDate?: string;
       previousTime?: string;
+      /** Only for cancellations: the row is gone, so the link comes from here. */
+      whatsappUrl?: string;
     }
   | { success?: false; error: string };
 
@@ -166,7 +173,7 @@ export async function doCancelAppointment(
 
   const { data: appointment } = await admin
     .from("appointments")
-    .select("id, professional_id")
+    .select("id, professional_id, client_name, date, time")
     .eq("id", appointmentId)
     .maybeSingle();
 
@@ -187,5 +194,28 @@ export async function doCancelAppointment(
   revalidatePath("/appointments");
   revalidatePath("/dashboard");
 
-  return { success: true, message: "Agendamento cancelado." };
+  const { data: professional } = await admin
+    .from("professionals")
+    .select("user_id")
+    .eq("id", professional_id)
+    .maybeSingle();
+
+  const phone = await getProfessionalOwnerPhone(
+    professional_id,
+    professional?.user_id
+  );
+
+  const whatsappUrl = phone
+    ? (buildWhatsAppUrl(
+        phone,
+        buildCancellationWhatsAppMessage({
+          date: appointment.date,
+          time: appointment.time,
+          clientName: appointment.client_name,
+          appointmentId: appointment.id,
+        })
+      ) ?? undefined)
+    : undefined;
+
+  return { success: true, message: "Agendamento cancelado.", whatsappUrl };
 }
