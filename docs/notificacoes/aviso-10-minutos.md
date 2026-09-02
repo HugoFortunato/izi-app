@@ -74,16 +74,18 @@ Push de verdade exige **HTTPS** (ou localhost no próprio aparelho). No celular,
 
 Para o aviso de 10 minutos (não só o teste):
 
-1. Marque um horário 10 min à frente na sua agenda.
-2. Dispare a rota (ou cadastre no [cron-job.org](https://cron-job.org) a cada 5 min):
+1. Na Vercel, as quatro envs (`NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `CRON_SECRET`) têm que ser as **mesmas** do `.env.local`. Sem o `CRON_SECRET` no deploy, o cron toma 401.
+2. Cadastre o relógio no [cron-job.org](https://cron-job.org) (conta gratuita):
+   - **Create cronjob**
+   - **Title:** `izi reminders`
+   - **URL:** `https://www.iziapp.co/api/reminders/appointments`
+   - **Schedule:** every 5 minutes (`*/5 * * * *`)
+   - **Request method:** POST
+   - **Request headers:** `Authorization` = `Bearer ` + o valor de `CRON_SECRET` no `.env.local` (um espaço depois de Bearer)
+   - Salve e use **Run now** uma vez. Status 200 e um JSON `{ "checked", "due", "sent" }` = bateu.
+3. Marque um horário 10 min à frente e espere a próxima batida.
 
-```bash
-curl -X POST \
-  -H "Authorization: Bearer SEU_CRON_SECRET" \
-  https://SEU-DOMINIO/api/reminders/appointments
-```
-
-A Vercel Hobby só roda cron **1 vez por dia**. Por isso o relógio de 5 min fica no cron-job.org (gratuito), não no `vercel.json`.
+A Vercel Hobby só roda cron **1 vez por dia**. Por isso o relógio de 5 min fica no cron-job.org, não no `vercel.json`. `localhost` o cron-job.org não alcança.
 
 ## Arquivos
 
