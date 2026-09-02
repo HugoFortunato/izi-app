@@ -21,6 +21,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { editScheduleSlots } from "@/app/(private)/availability/actions";
+import { TimeInput, isValidClockTime } from "@/components/ui/time-input";
 
 const weekDays = [
   "Domingo",
@@ -137,8 +138,8 @@ export default function EditScheduleDialog({
       return;
     }
 
-    if (!startTime) {
-      toast.error("Informe o horário");
+    if (!isValidClockTime(startTime)) {
+      toast.error("Informe o horário no formato 20:00");
       return;
     }
 
@@ -312,12 +313,10 @@ export default function EditScheduleDialog({
                         toast.error("Selecione um dia para escolher o horário");
                       }}
                     >
-                      <input
-                        type="time"
+                      <TimeInput
                         value={startTime}
-                        onChange={(e) => setStartTime(e.target.value)}
+                        onChange={setStartTime}
                         disabled={selectedDates.length === 0}
-                        className="lp-datetime flex h-9 w-full rounded-md border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-zinc-100 shadow-xs placeholder:text-zinc-500 focus-visible:border-white/25 focus-visible:ring-[3px] focus-visible:ring-white/15 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40"
                       />
                     </div>
                   </div>
@@ -374,7 +373,7 @@ export default function EditScheduleDialog({
                 )}
               </div>
 
-              {action === "add" && startTime && (
+              {action === "add" && isValidClockTime(startTime) && (
                 <div className="rounded-md border border-white/10 bg-white/[0.04] p-3">
                   <p className="mb-1 text-xs text-zinc-500">
                     Horário que será adicionado:
@@ -421,7 +420,7 @@ export default function EditScheduleDialog({
                   disabled={
                     isPending ||
                     selectedDates.length === 0 ||
-                    !startTime ||
+                    !isValidClockTime(startTime) ||
                     (action === "remove" && !endTime)
                   }
                 >
