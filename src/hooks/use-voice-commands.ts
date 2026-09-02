@@ -119,6 +119,12 @@ export function useVoiceCommands(options: UseVoiceCommandsOptions = {}) {
       action = "ir para";
     } else if (lowerText.includes("ontem")) {
       action = "ontem";
+    } else if (
+      lowerText.includes("hoje") ||
+      lowerText.includes("amanhã") ||
+      lowerText.includes("amanha")
+    ) {
+      action = "filtrar";
     }
     const timeMatch = lowerText.match(
       /(\d{1,2})\s*(hora|horas|h|:00|:30)?|às\s*(\d{1,2})/
@@ -128,8 +134,10 @@ export function useVoiceCommands(options: UseVoiceCommandsOptions = {}) {
     let date: string | undefined;
     if (lowerText.includes("hoje")) {
       date = "hoje";
-    } else if (lowerText.includes("amanhã")) {
+    } else if (lowerText.includes("amanhã") || lowerText.includes("amanha")) {
       date = "amanhã";
+    } else if (lowerText.includes("ontem")) {
+      date = "ontem";
     } else if (lowerText.includes("ir para")) {
       date = lowerText.split("ir para")[1].trim();
     }

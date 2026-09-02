@@ -10,6 +10,7 @@ export async function AppHeader() {
 
   let canManagePlan = false;
   let planTag: "teste" | "ativo" | undefined;
+  let pushEnabled = false;
 
   if (user) {
     const { data: professional } = await supabase
@@ -48,6 +49,13 @@ export async function AppHeader() {
     if (resolved === "teste" || resolved === "ativo") {
       planTag = resolved;
     }
+
+    const { count, error: pushError } = await supabase
+      .from("push_subscriptions")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", user.id);
+
+    pushEnabled = !pushError && (count ?? 0) > 0;
   }
 
   return (
@@ -57,6 +65,7 @@ export async function AppHeader() {
       userPhone={user?.user_metadata?.phone}
       canManagePlan={canManagePlan}
       planTag={planTag}
+      pushEnabled={pushEnabled}
     />
   );
 }

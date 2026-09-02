@@ -51,6 +51,21 @@ openssl rand -base64 32
 - **Produção**: URL do seu deploy
 - **Exemplo**: `NEXTAUTH_URL=https://meu-app.vercel.app`
 
+### Web Push (aviso 10 min antes)
+
+Detalhe do fluxo: [`docs/notificacoes/aviso-10-minutos.md`](docs/notificacoes/aviso-10-minutos.md)
+
+```bash
+npx web-push generate-vapid-keys
+```
+
+```env
+NEXT_PUBLIC_VAPID_PUBLIC_KEY=
+VAPID_PRIVATE_KEY=
+VAPID_SUBJECT=mailto:contato@iziapp.co
+CRON_SECRET=
+```
+
 ## 📝 Arquivo .env.local Completo
 
 ```env

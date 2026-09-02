@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CreditCard, KeyRound, Loader, UserRound } from "lucide-react";
+import { Bell, CreditCard, KeyRound, Loader, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { useActionState } from "react";
 
@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import ChangePasswordForm from "@/components/change-password-form";
+import PushAlertsPanel from "@/components/push-alerts-panel";
 import {
   updateAccountProfile,
   type AccountFormState,
@@ -23,7 +24,7 @@ import {
   authSecondaryButtonClass,
 } from "@/components/auth/styles";
 
-type TabId = "dados" | "senha" | "plano";
+type TabId = "dados" | "senha" | "avisos" | "plano";
 
 const TABS: {
   id: TabId;
@@ -44,6 +45,12 @@ const TABS: {
     icon: KeyRound,
   },
   {
+    id: "avisos",
+    label: "Avisos",
+    hint: "10 minutos antes",
+    icon: Bell,
+  },
+  {
     id: "plano",
     label: "Assinatura",
     hint: "Cancelar e faturas",
@@ -60,6 +67,7 @@ export default function AccountSettingsDialog({
   email,
   phone,
   canManagePlan,
+  pushEnabled = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -67,6 +75,7 @@ export default function AccountSettingsDialog({
   email?: string;
   phone?: string;
   canManagePlan: boolean;
+  pushEnabled?: boolean;
 }) {
   const [tab, setTab] = useState<TabId>("dados");
   const active = TABS.find((item) => item.id === tab) ?? TABS[0];
@@ -135,6 +144,7 @@ export default function AccountSettingsDialog({
                 />
               )}
               {tab === "senha" && <ChangePasswordForm />}
+              {tab === "avisos" && <PushAlertsPanel enabled={pushEnabled} />}
               {tab === "plano" && <PlanPanel canManagePlan={canManagePlan} />}
             </div>
           </section>

@@ -153,3 +153,149 @@ export async function updateAccountProfile(
     message: "Dados atualizados.",
   };
 }
+
+async function getOwnProfessional(
+  supabase: Awaited<ReturnType<typeof createClient>>
+) {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { user: null, professional: null, error: "Usuário não autenticado" };
+  }
+
+  const { data: professional } = await supabase
+    .from("professionals")
+    .select("id")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (!professional) {
+    return {
+      user,
+      professional: null,
+      error: "Profissional não encontrado.",
+    };
+  }
+
+  return { user, professional, error: null };
+}
+
+export async function savePushSubscription(payload: {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+  userAgent?: string;
+}): Promise<AccountFormState> {
+  const supabase = await createClient();
+  const { user, professional, error } = await getOwnProfessional(supabase);
+
+  if (!user || !professional || error) {
+    return { success: false, error: error ?? "Não autenticado." };
+  }
+
+  if (!payload.endpoint || !payload.keys?.p256dh || !payload.keys?.auth) {
+    return { success: false, error: "Inscrição de push inválida." };
+  }
+
+  const { error: upsertError } = await supabase
+    .from("push_subscriptions")
+    .upsert(
+      {
+        user_id: user.id,
+        professional_id: professional.id,
+        endpoint: payload.endpoint,
+        p256dh: payload.keys.p256dh,
+        auth: payload.keys.auth,
+        user_agent: payload.userAgent ?? null,
+      },
+      { onConflict: "endpoint" }
+    );
+
+  if (upsertError) {
+    return {
+      success: false,
+      error:
+        "Não foi possível salvar o aviso. Confira se o SQL de push já rodou no Supabase.",
+    };
+  }
+
+  revalidatePath("/", "layout");
+
+  return { success: true, message: "Avisos ativados neste aparelho." };
+}
+
+export async function removePushSubscription(
+  endpoint: string
+): Promise<AccountFormState> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { success: false, error: "Usuário não autenticado" };
+  }
+
+  const { error } = await supabase
+    .from("push_subscriptions")
+    .delete()
+    .eq("user_id", user.id)
+    .eq("endpoint", endpoint);
+
+  if (error) {
+    return { success: false, error: "Não foi possível desativar os avisos." };
+  }
+
+  revalidatePath("/", "layout");
+
+  return { success: true, message: "Avisos desativados neste aparelho." };
+}
+
+export async function sendTestPush(): Promise<AccountFormState> {
+  const supabase = await createClient();
+  const { user, professional, error } = await getOwnProfessional(supabase);
+
+  if (!user || !professional || error) {
+    return { success: false, error: error ?? "Não autenticado." };
+  }
+
+  const { data: subscriptions } = await supabase
+    .from("push_subscriptions")
+    .select("endpoint, p256dh, auth")
+    .eq("professional_id", professional.id);
+
+  if (!subscriptions?.length) {
+    return {
+      success: false,
+      error: "Ative os avisos neste aparelho antes de testar.",
+    };
+  }
+
+  const { sendPushNotification } = await import("@/lib/web-push");
+
+  try {
+    await Promise.all(
+      subscriptions.map((subscription) =>
+        sendPushNotification(
+          {
+            endpoint: subscription.endpoint,
+            keys: { p256dh: subscription.p256dh, auth: subscription.auth },
+          },
+          {
+            title: "Aviso de teste",
+            body: "Se você viu isso, os avisos de 10 minutos estão ligados neste celular.",
+            url: "/appointments",
+          }
+        )
+      )
+    );
+  } catch {
+    return {
+      success: false,
+      error: "O envio falhou. Tente ativar os avisos de novo neste aparelho.",
+    };
+  }
+
+  return { success: true, message: "Aviso de teste enviado." };
+}

@@ -158,8 +158,7 @@ export default function AppointmentsWrapper({
   };
 
   const handleVoiceCommand = (command: VoiceCommand) => {
-    if (command.action === "limpar" || command.action === "desconhecido") {
-      // Limpar filtro de data
+    if (command.action === "limpar") {
       setSelectedDate(undefined);
       onDateSelect(undefined);
       toast.success("Filtro de data removido");
@@ -195,57 +194,70 @@ export default function AppointmentsWrapper({
       } else {
         toast.error("Não foi possível entender a data. Tente novamente.");
       }
+      return;
+    }
+
+    if (command.action === "desconhecido") {
+      toast.error("Não entendi. Tente “hoje”, “amanhã” ou “limpar”.");
     }
   };
 
   return (
     <>
-      <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap gap-2">
-          <VoiceCommandButton onCommand={handleVoiceCommand} />
+      <div className="mb-8 space-y-2">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-2">
+            <VoiceCommandButton onCommand={handleVoiceCommand} />
 
-          <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
-            <PopoverTrigger asChild>
-              <button
-                className="flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 font-medium text-zinc-300 transition-all hover:border-white/30 hover:bg-white/5 hover:text-zinc-100"
-                title="Filtrar por data"
+            <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
+              <PopoverTrigger asChild>
+                <button
+                  className="flex h-10 items-center gap-2 rounded-full border border-white/15 px-4 font-medium text-zinc-300 transition-all hover:border-white/30 hover:bg-white/5 hover:text-zinc-100"
+                  title="Filtrar por data"
+                >
+                  <CalendarIcon className="h-5 w-5" />
+                  {isValidDate(selectedDate) ? (
+                    <span className="text-sm">
+                      {format(selectedDate!, "dd/MM/yyyy", { locale: ptBR })}
+                    </span>
+                  ) : null}
+                </button>
+              </PopoverTrigger>
+              <PopoverContent
+                className="w-auto border-white/10 bg-[#09090b] p-0"
+                align="start"
               >
-                <CalendarIcon className="w-5 h-5" />
-                {isValidDate(selectedDate) ? (
-                  <span className="text-sm">
-                    {format(selectedDate!, "dd/MM/yyyy", { locale: ptBR })}
-                  </span>
-                ) : null}
-              </button>
-            </PopoverTrigger>
-            <PopoverContent
-              className="w-auto border-white/10 bg-[#09090b] p-0"
-              align="start"
-            >
-              <Calendar
-                fromDate={new Date()}
-                selected={selectedDate}
-                onSelect={handleDateSelect}
-                initialFocus
-                className="text-zinc-100"
-                classNames={privateCalendarClassNames}
-              />
-            </PopoverContent>
-          </Popover>
+                <Calendar
+                  fromDate={new Date()}
+                  selected={selectedDate}
+                  onSelect={handleDateSelect}
+                  initialFocus
+                  className="text-zinc-100"
+                  classNames={privateCalendarClassNames}
+                />
+              </PopoverContent>
+            </Popover>
 
-          <button
-            onClick={toggleOrder}
-            className="flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 font-medium text-zinc-300 transition-all hover:border-white/30 hover:bg-white/5 hover:text-zinc-100"
-            title={
-              order === "asc"
-                ? "Mais antigos primeiro"
-                : "Mais recentes primeiro"
-            }
-          >
-            <ArrowUpDown className="h-5 w-5" />
-          </button>
+            <button
+              onClick={toggleOrder}
+              className="flex h-10 items-center gap-2 rounded-full border border-white/15 px-4 font-medium text-zinc-300 transition-all hover:border-white/30 hover:bg-white/5 hover:text-zinc-100"
+              title={
+                order === "asc"
+                  ? "Mais antigos primeiro"
+                  : "Mais recentes primeiro"
+              }
+            >
+              <ArrowUpDown className="h-5 w-5" />
+            </button>
+          </div>
+          {actions ? (
+            <div className="flex flex-wrap items-center gap-2">{actions}</div>
+          ) : null}
         </div>
-        {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
+        <p className="text-xs text-zinc-500">
+          Comandos de voz suportados: “hoje”, “amanhã”, “ir para 3 de setembro”
+          ou “limpar”. Você pode usar o comando de voz para selecionar a data.
+        </p>
       </div>
 
       <AppointmentsCard

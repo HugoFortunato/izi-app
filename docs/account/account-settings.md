@@ -10,6 +10,7 @@ Dropdown do avatar (inicial) → **Configurações da conta** → modal com abas
 
 - **Dados** — e-mail do Auth e telefone em `user_metadata.phone` (mesmo campo do signup e do WhatsApp do profissional)
 - **Senha** — a action antiga de alterar senha, sem sair da página
+- **Avisos** — push 10 minutos antes do horário. Fluxo e teste no celular em [`docs/notificacoes/aviso-10-minutos.md`](../notificacoes/aviso-10-minutos.md)
 - **Assinatura** — portal Stripe (cancelar, cartão, faturas). Complimentary e trial sem `stripe_customer_id` só veem um aviso
 
 Username continua só leitura nesta versão.
@@ -77,6 +78,6 @@ Detalhe do período, webhook e paywall: seção **Cancelamento (Customer Portal)
 ## Arquivos
 
 - [`src/components/account-settings-dialog.tsx`](../../src/components/account-settings-dialog.tsx)
-- [`src/app/(private)/account/actions.ts`](../../src/app/(private)/account/actions.ts)
+- [`src/app/(private)/account/actions.ts`](<../../src/app/(private)/account/actions.ts>)
 - [`src/app/api/billing/portal/route.ts`](../../src/app/api/billing/portal/route.ts)
 - [`src/components/header.tsx`](../../src/components/header.tsx)

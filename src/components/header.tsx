@@ -25,6 +25,7 @@ interface HeaderProps {
   userPhone?: string;
   canManagePlan?: boolean;
   planTag?: Exclude<PlanNavbarTag, "cancelado">;
+  pushEnabled?: boolean;
 }
 
 const NAV = [
@@ -39,6 +40,7 @@ export function Header({
   userPhone,
   canManagePlan = false,
   planTag,
+  pushEnabled = false,
 }: HeaderProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -147,6 +149,7 @@ export function Header({
         email={userEmail}
         phone={userPhone}
         canManagePlan={canManagePlan}
+        pushEnabled={pushEnabled}
       />
     </>
   );

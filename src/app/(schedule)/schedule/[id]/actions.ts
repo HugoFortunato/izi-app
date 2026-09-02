@@ -139,7 +139,7 @@ export async function doReschedule(
 
   const { error } = await admin
     .from("appointments")
-    .update({ date, time })
+    .update({ date, time, reminder_sent_at: null })
     .eq("id", appointmentId);
 
   if (error) {
