@@ -23,7 +23,7 @@ export default function ScheduleLink({ activityToken }: ScheduleLinkProps) {
     <section className={cn(privateCardClass, "p-6 sm:p-8")}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-zinc-500">
+          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-amber-200/50">
             compartilhe
           </p>
           <h2 className="mt-2 text-xl tracking-tight text-zinc-100">

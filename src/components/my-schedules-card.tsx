@@ -20,7 +20,7 @@ export default function MySchedulesCard() {
       <CardContent className="p-6">
         <div className="space-y-4">
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-zinc-500">
+            <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-amber-200/50">
               02
             </p>
             <h2 className="mt-2 text-lg tracking-tight text-zinc-100">

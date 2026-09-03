@@ -1,7 +1,6 @@
 "use client";
 
 import { toast } from "sonner";
-import { Loader } from "lucide-react";
 import { useRouter } from "next/navigation";
 import React, { useActionState, useState, useEffect } from "react";
 
@@ -18,12 +17,20 @@ import {
 } from "@/app/(schedule)/schedule/[id]/actions";
 import { cn } from "@/lib/utils";
 import AuthShell from "@/components/auth/auth-shell";
+import { PendingWave } from "@/components/pending-wave";
 import {
   authErrorClass,
   authInputClass,
   authLabelClass,
   authPrimaryButtonClass,
 } from "@/components/auth/styles";
+import type { PublicService } from "@/lib/services";
+import { formatDurationMinutes } from "@/lib/time-slots";
+import {
+  canStartServiceAt,
+  occupiedSlotSet,
+  type AppointmentBlock,
+} from "@/lib/slot-occupancy";
 
 type Weekday =
   | "monday"
@@ -47,14 +54,20 @@ export default function ScheduleForm({
   professionalData,
   mode = "create",
   initialAppointmentId = "",
+  services = [],
+  rescheduleDurationMinutes = null,
 }: {
   professionalId: string;
   professionalData: ProfessionalData;
   mode?: "create" | "reschedule";
   initialAppointmentId?: string;
+  services?: PublicService[];
+  rescheduleDurationMinutes?: number | null;
 }) {
   const router = useRouter();
   const isReschedule = mode === "reschedule";
+  const hasServices = services.length > 0;
+  const showServiceStep = hasServices && !isReschedule;
 
   const weekDays = [
     "Domingo",
@@ -78,7 +91,8 @@ export default function ScheduleForm({
     reason: "",
     appointmentId: initialAppointmentId,
   });
-  const [occupiedTimes, setOccupiedTimes] = useState<string[]>([]);
+  const [selectedServiceId, setSelectedServiceId] = useState("");
+  const [blocks, setBlocks] = useState<AppointmentBlock[]>([]);
   const [state, formAction, isPending] = useActionState<
     ScheduleState,
     FormData
@@ -86,6 +100,14 @@ export default function ScheduleForm({
     success: false,
     error: "",
   });
+
+  const selectedService = services.find(
+    (service) => service.id === selectedServiceId
+  );
+  const durationMinutes = isReschedule
+    ? rescheduleDurationMinutes
+    : (selectedService?.duration_minutes ?? null);
+  const serviceReady = !showServiceStep || Boolean(selectedServiceId);
 
   const getDateLabels = (day: string) => {
     const dayNumber = day.split("/")[0];
@@ -143,6 +165,31 @@ export default function ScheduleForm({
 
   const fetchOccupiedTimes = async (date: string) => {
     try {
+      if (hasServices) {
+        const { data, error } = await supabase.rpc("get_appointment_blocks", {
+          p_professional_id: professionalId,
+          p_date: date,
+        });
+
+        if (error) {
+          console.error("Erro ao buscar horários ocupados:", error.message);
+          return;
+        }
+
+        const rows = (data ?? []) as {
+          start_time: string;
+          duration_minutes: number | null;
+        }[];
+
+        setBlocks(
+          rows.map((row) => ({
+            time: row.start_time,
+            durationMinutes: row.duration_minutes,
+          }))
+        );
+        return;
+      }
+
       const { data, error } = await supabase.rpc("get_appointment_slots", {
         p_professional_id: professionalId,
         p_date: date,
@@ -154,7 +201,12 @@ export default function ScheduleForm({
       }
 
       const rows = (data ?? []) as { slot_time: string }[];
-      setOccupiedTimes(rows.map((appointment) => appointment.slot_time));
+      setBlocks(
+        rows.map((appointment) => ({
+          time: appointment.slot_time,
+          durationMinutes: null,
+        }))
+      );
     } catch (error) {
       console.error("Erro ao buscar horários ocupados:", error);
     }
@@ -245,7 +297,8 @@ export default function ScheduleForm({
         reason: "",
         appointmentId: initialAppointmentId,
       });
-      setOccupiedTimes([]);
+      setSelectedServiceId("");
+      setBlocks([]);
 
       phoneMask.setValue("");
     } else if (state?.error) {
@@ -261,12 +314,18 @@ export default function ScheduleForm({
     professionalData?.available_days ?? {}
   ).filter((day) => isFutureOrTodayDate(day));
 
-  const availableTimes = (
+  const dayGrid = (
     professionalData?.available_days?.[form.selectedWeekday as Weekday] || []
-  )
-    .filter((time) => !occupiedTimes.includes(time))
+  ).slice();
+
+  const occupied = occupiedSlotSet(dayGrid, blocks);
+  const visibleTimes = dayGrid
     .filter((time) => !isTimeInPast(time, form.selectedDate))
     .sort((a, b) => a.localeCompare(b));
+
+  const availableTimes = hasServices
+    ? visibleTimes
+    : visibleTimes.filter((time) => !occupied.has(time));
 
   const chipClass = (selected: boolean) =>
     cn(
@@ -276,7 +335,42 @@ export default function ScheduleForm({
         : "border-white/15 bg-white/[0.04] text-zinc-200 hover:bg-white/10 hover:text-zinc-100"
     );
 
+  const timeChipStatus = (time: string) => {
+    if (!hasServices) {
+      return "free" as const;
+    }
+
+    if (occupied.has(time)) {
+      return "occupied" as const;
+    }
+
+    if (
+      durationMinutes &&
+      durationMinutes > 0 &&
+      !canStartServiceAt(time, durationMinutes, dayGrid, occupied)
+    ) {
+      return "blocked" as const;
+    }
+
+    return "free" as const;
+  };
+
   const professionalName = professionalData?.name || "o profissional";
+  const dayStep = showServiceStep ? "02" : "01";
+  const timeStep = showServiceStep ? "03" : "02";
+  const dataStep = showServiceStep ? "04" : "03";
+  const occupiedVisibleCount = visibleTimes.filter((time) =>
+    occupied.has(time)
+  ).length;
+
+  const canSubmit = isReschedule
+    ? Boolean(form.appointmentId && form.selectedTime && form.selectedDate)
+    : Boolean(
+        form.clientPhone &&
+        form.selectedTime &&
+        form.selectedDate &&
+        (hasServices ? selectedServiceId : form.reason)
+      );
 
   return (
     <AuthShell
@@ -285,7 +379,9 @@ export default function ScheduleForm({
       description={
         isReschedule
           ? `Escolha o novo dia e horário com ${professionalName}.`
-          : `Agendamento com ${professionalName}. Selecione o dia, o horário e deixe seu contato.`
+          : hasServices
+            ? `Agendamento com ${professionalName}. Escolha o serviço, o dia e o horário.`
+            : `Agendamento com ${professionalName}. Selecione o dia, o horário e deixe seu contato.`
       }
       align="start"
       wide
@@ -301,7 +397,9 @@ export default function ScheduleForm({
           <p className="mt-2 text-zinc-400">
             {isReschedule
               ? "Escolha o novo dia e horário."
-              : "Escolha o dia, o horário e deixe seu contato."}
+              : hasServices
+                ? "Escolha o serviço, o dia e o horário."
+                : "Escolha o dia, o horário e deixe seu contato."}
           </p>
         </div>
 
@@ -312,7 +410,9 @@ export default function ScheduleForm({
           <p className="mt-2 text-zinc-400">
             {isReschedule
               ? "Confirme o novo dia e o horário."
-              : "Preencha os passos abaixo para confirmar."}
+              : hasServices
+                ? "Escolha o serviço e confirme o horário."
+                : "Preencha os passos abaixo para confirmar."}
           </p>
         </div>
 
@@ -324,6 +424,21 @@ export default function ScheduleForm({
           value={phoneMask.getUnmaskedValue()}
         />
         <input type="hidden" name="time" value={form.selectedTime} />
+        {hasServices && !isReschedule && (
+          <>
+            <input type="hidden" name="service_id" value={selectedServiceId} />
+            <input
+              type="hidden"
+              name="reason"
+              value={selectedService?.name ?? ""}
+            />
+            <input
+              type="hidden"
+              name="duration_minutes"
+              value={selectedService?.duration_minutes ?? ""}
+            />
+          </>
+        )}
 
         {isReschedule && (
           <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
@@ -342,61 +457,150 @@ export default function ScheduleForm({
           </section>
         )}
 
-        <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-zinc-500">
-            01 · dia
-          </p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            {availableDates.map((day) => (
-              <Button
-                id="date"
-                name="date"
-                key={day}
-                type="button"
-                size="sm"
-                className={chipClass(form.selectedWeekday === day)}
-                onClick={() => {
-                  const formattedDate = `${new Date().getFullYear()}-${day.split("/")[1].padStart(2, "0")}-${day.split("/")[0].padStart(2, "0")}`;
-                  setForm((prev) => ({
-                    ...prev,
-                    selectedWeekday: day,
-                    selectedTime: "",
-                    selectedDate: formattedDate,
-                  }));
-                  fetchOccupiedTimes(formattedDate);
-                }}
-              >
-                {day} · {getDateLabels(day)}
-              </Button>
-            ))}
-          </div>
-        </section>
-
-        {form.selectedWeekday && (
+        {showServiceStep && (
           <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
             <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-zinc-500">
-              02 · horário
+              01 · serviço
             </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {services.map((service) => (
+                <Button
+                  key={service.id}
+                  type="button"
+                  size="sm"
+                  className={cn(
+                    chipClass(selectedServiceId === service.id),
+                    "h-auto min-h-8 py-1.5"
+                  )}
+                  onClick={() => {
+                    setSelectedServiceId(service.id);
+                    handleChange("selectedTime", "");
+                  }}
+                >
+                  {service.name}
+                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] opacity-70">
+                    {formatDurationMinutes(service.duration_minutes)}
+                  </span>
+                </Button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {serviceReady && (
+          <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+            <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-zinc-500">
+              {dayStep} · dia
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {availableDates.map((day) => (
+                <Button
+                  id="date"
+                  name="date"
+                  key={day}
+                  type="button"
+                  size="sm"
+                  className={chipClass(form.selectedWeekday === day)}
+                  onClick={() => {
+                    const formattedDate = `${new Date().getFullYear()}-${day.split("/")[1].padStart(2, "0")}-${day.split("/")[0].padStart(2, "0")}`;
+                    setForm((prev) => ({
+                      ...prev,
+                      selectedWeekday: day,
+                      selectedTime: "",
+                      selectedDate: formattedDate,
+                    }));
+                    fetchOccupiedTimes(formattedDate);
+                  }}
+                >
+                  {day} · {getDateLabels(day)}
+                </Button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {serviceReady && form.selectedWeekday && (
+          <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+            <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-zinc-500">
+              {timeStep} · horário
+            </p>
+            {durationMinutes && durationMinutes > 0 ? (
+              <p className="mt-2 text-sm text-zinc-500">
+                Este serviço reserva {formatDurationMinutes(durationMinutes)} a
+                partir do horário escolhido.
+              </p>
+            ) : null}
             {availableTimes.length === 0 ? (
               <p className="mt-4 text-sm text-red-300">
-                {occupiedTimes.length > 0
+                {occupiedVisibleCount > 0
                   ? "Data indisponível. Por favor, escolha outra data."
                   : "Não há horários disponíveis para esta data."}
               </p>
             ) : (
               <div className="mt-4 flex flex-wrap gap-2">
-                {availableTimes.map((time) => (
-                  <Button
-                    key={time}
-                    type="button"
-                    size="sm"
-                    className={chipClass(form.selectedTime === time)}
-                    onClick={() => handleChange("selectedTime", time)}
-                  >
-                    {time}
-                  </Button>
-                ))}
+                {availableTimes.map((time) => {
+                  const status = timeChipStatus(time);
+                  const selected = form.selectedTime === time;
+
+                  if (status === "occupied") {
+                    return (
+                      <Button
+                        key={time}
+                        type="button"
+                        size="sm"
+                        disabled
+                        aria-label={`${time} ocupado`}
+                        className="rounded-full border border-red-400/40 bg-red-400/15 text-sm text-red-200 shadow-none disabled:opacity-100"
+                      >
+                        {time}
+                      </Button>
+                    );
+                  }
+
+                  if (status === "blocked") {
+                    return (
+                      <Button
+                        key={time}
+                        type="button"
+                        size="sm"
+                        disabled
+                        aria-label={`${time} não cabe neste horário`}
+                        className="rounded-full border border-white/10 bg-white/[0.03] text-sm text-zinc-500 shadow-none opacity-40 disabled:opacity-40"
+                      >
+                        {time}
+                      </Button>
+                    );
+                  }
+
+                  return (
+                    <Button
+                      key={time}
+                      type="button"
+                      size="sm"
+                      className={chipClass(selected)}
+                      onClick={() => handleChange("selectedTime", time)}
+                    >
+                      {time}
+                    </Button>
+                  );
+                })}
               </div>
+            )}
+            {hasServices && availableTimes.length > 0 && (
+              <ul className="mt-5 flex flex-wrap gap-x-4 gap-y-2 font-mono text-[10px] uppercase tracking-[0.16em] text-zinc-500">
+                <li className="flex items-center gap-2">
+                  <span className="h-2.5 w-2.5 rounded-full border border-white/15 bg-white/10" />
+                  Livre
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="h-2.5 w-2.5 rounded-full border border-red-400/40 bg-red-400/30" />
+                  Ocupado
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="h-2.5 w-2.5 rounded-full border border-white/10 bg-white/5 opacity-40" />
+                  Não cabe neste horário
+                </li>
+              </ul>
             )}
           </section>
         )}
@@ -404,7 +608,7 @@ export default function ScheduleForm({
         {!isReschedule && (
           <section className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
             <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-zinc-500">
-              03 · seus dados
+              {dataStep} · seus dados
             </p>
             <div>
               <Label htmlFor="client_name" className={authLabelClass}>
@@ -435,38 +639,38 @@ export default function ScheduleForm({
               />
             </div>
 
-            <div>
-              <Label htmlFor="reason" className={authLabelClass}>
-                Motivo
-              </Label>
-              <Input
-                id="reason"
-                name="reason"
-                type="text"
-                value={form.reason}
-                onChange={(e) => handleChange("reason", e.target.value)}
-                placeholder="Ex: barba e cabelo"
-                className={authInputClass}
-              />
-            </div>
+            {!hasServices && (
+              <div>
+                <Label htmlFor="reason" className={authLabelClass}>
+                  Motivo
+                </Label>
+                <Input
+                  id="reason"
+                  name="reason"
+                  type="text"
+                  value={form.reason}
+                  onChange={(e) => handleChange("reason", e.target.value)}
+                  placeholder="Ex: barba e cabelo"
+                  className={authInputClass}
+                />
+              </div>
+            )}
           </section>
         )}
 
         <Button
-          disabled={
-            isPending ||
-            (isReschedule
-              ? !form.appointmentId || !form.selectedTime || !form.selectedDate
-              : !form.clientPhone ||
-                !form.reason ||
-                !form.selectedTime ||
-                !form.selectedDate)
-          }
+          disabled={isPending || !canSubmit}
           type="submit"
-          className={authPrimaryButtonClass}
+          className={cn(
+            authPrimaryButtonClass,
+            "relative overflow-hidden",
+            isPending && "disabled:opacity-100"
+          )}
         >
-          {isPending && <Loader className="animate-spin" />}
-          {isReschedule ? "Confirmar reagendamento" : "Confirmar agendamento"}
+          {isPending ? <PendingWave /> : null}
+          <span className="relative z-10">
+            {isReschedule ? "Confirmar reagendamento" : "Confirmar agendamento"}
+          </span>
         </Button>
 
         {state?.error && (

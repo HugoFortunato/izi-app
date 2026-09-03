@@ -117,3 +117,21 @@ export const APPOINTMENT_DURATION_OPTIONS = [
 export const DEFAULT_WORKDAY_START = "08:00";
 export const DEFAULT_WORKDAY_END = "17:00";
 export const DEFAULT_APPOINTMENT_DURATION = 30;
+
+export function formatDurationMinutes(minutes: number): string {
+  const option = APPOINTMENT_DURATION_OPTIONS.find(
+    (item) => item.value === minutes
+  );
+
+  if (option) {
+    return option.label;
+  }
+
+  if (minutes % 60 === 0) {
+    const hours = minutes / 60;
+
+    return hours === 1 ? "1 hora" : `${hours} horas`;
+  }
+
+  return `${minutes} min`;
+}

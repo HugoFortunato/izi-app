@@ -140,6 +140,19 @@
   }
 }
 
+@keyframes pending-wave {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.pending-wave {
+  animation: pending-wave 2.2s linear infinite;
+}
+
 .lp-marquee {
   animation: lp-marquee 42s linear infinite;
 }

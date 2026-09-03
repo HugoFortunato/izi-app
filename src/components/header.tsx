@@ -62,7 +62,7 @@ export function Header({
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-white/5 bg-[#09090b]/80 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-amber-200/10 bg-[#09090b]/80 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
           <div className="flex items-center gap-4">
             {showBackButton && (

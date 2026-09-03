@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useTransition } from "react";
-import { Loader, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,8 @@ import {
 } from "@/components/ui/select";
 import { editScheduleSlots } from "@/app/(private)/availability/actions";
 import { TimeInput, isValidClockTime } from "@/components/ui/time-input";
+import { PendingWave } from "@/components/pending-wave";
+import { cn } from "@/lib/utils";
 
 const weekDays = [
   "Domingo",
@@ -415,7 +417,10 @@ export default function EditScheduleDialog({
                 </Button>
                 <Button
                   type="button"
-                  className="flex-1 rounded-full bg-zinc-100 text-zinc-950 hover:bg-white"
+                  className={cn(
+                    "relative flex-1 overflow-hidden rounded-full bg-zinc-100 text-zinc-950 hover:bg-white",
+                    isPending && "disabled:opacity-100"
+                  )}
                   onClick={handleUpdate}
                   disabled={
                     isPending ||
@@ -424,10 +429,8 @@ export default function EditScheduleDialog({
                     (action === "remove" && !endTime)
                   }
                 >
-                  {isPending && (
-                    <Loader className="mr-2 h-4 w-4 animate-spin" />
-                  )}
-                  Atualizar
+                  {isPending ? <PendingWave /> : null}
+                  <span className="relative z-10">Atualizar</span>
                 </Button>
               </div>
             </div>

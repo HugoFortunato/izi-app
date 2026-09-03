@@ -52,8 +52,30 @@ export async function createActivity({
     return { error: "Erro ao salvar disponibilidade. Tente novamente." };
   }
 
+  const currentDays = parseAvailableDays(existing?.available_days);
+  const hasPublishedDays = Object.keys(currentDays).length > 0;
+
+  if (!hasPublishedDays) {
+    if (!existing?.id) {
+      return {
+        error: "Cadastre um serviço no painel antes de montar a agenda.",
+      };
+    }
+
+    const { count } = await supabase
+      .from("services")
+      .select("id", { count: "exact", head: true })
+      .eq("professional_id", existing.id);
+
+    if (!count) {
+      return {
+        error: "Cadastre um serviço no painel antes de montar a agenda.",
+      };
+    }
+  }
+
   const mergedDays = mergeAvailableDays(
-    parseAvailableDays(existing?.available_days),
+    currentDays,
     available_days,
     removed_days
   );

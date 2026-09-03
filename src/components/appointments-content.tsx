@@ -147,7 +147,7 @@ export default function AppointmentsContent({
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
       <div className="mb-8">
-        <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-zinc-500">
+        <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-amber-200/50">
           ~/agendamentos#
         </p>
         <h1 className="mt-3 text-3xl font-medium tracking-tight text-zinc-100">
@@ -167,8 +167,8 @@ export default function AppointmentsContent({
           actions={toolbarActions}
         />
       ) : (
-        <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-8 sm:p-10">
-          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-zinc-500">
+        <section className="rounded-2xl border border-amber-200/15 bg-white/[0.03] p-8 sm:p-10 shadow-[0_0_48px_-18px_rgba(251,191,36,0.45)]">
+          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-amber-200/50">
             vazio
           </p>
           <h2 className="mt-3 text-2xl font-medium tracking-tight text-zinc-100">

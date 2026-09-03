@@ -141,7 +141,7 @@ function DialogContent({ children, className, onClose }: DialogContentProps) {
         ref={contentRef}
         tabIndex={-1}
         className={cn(
-          "relative z-50 w-full max-w-lg rounded-2xl border border-white/10 bg-[#09090b] text-zinc-100 shadow-[0_30px_80px_rgba(0,0,0,0.55)] [color-scheme:dark]",
+          "relative z-50 w-full max-w-lg rounded-2xl border border-amber-200/15 bg-[#09090b] text-zinc-100 shadow-[0_30px_80px_rgba(0,0,0,0.55),0_0_40px_-12px_rgba(251,191,36,0.22)] [color-scheme:dark]",
           "animate-in fade-in-0 zoom-in-95 duration-200",
           "max-h-[90vh] overflow-y-auto",
           className

@@ -3,7 +3,10 @@ import type { Metadata } from "next";
 import ScheduleForm from "@/components/schedule-form";
 import ManageAppointment from "@/components/manage-appointment";
 import { professionalAcceptsBookings } from "@/lib/subscription-access";
-import { getPublicProfessional } from "@/lib/professionals-public";
+import {
+  getPublicProfessional,
+  getPublicServices,
+} from "@/lib/professionals-public";
 import { createAdminClient } from "@/utils/supabase/admin";
 
 interface PageProps {
@@ -35,7 +38,10 @@ export default async function SchedulePage({
 }: PageProps) {
   const { id } = await params;
   const { gestao, reagendar } = await searchParams;
-  const data = await getPublicProfessional(id);
+  const [data, services] = await Promise.all([
+    getPublicProfessional(id),
+    getPublicServices(id),
+  ]);
   const admin = createAdminClient();
 
   const { data: owner } = data
@@ -111,13 +117,41 @@ export default async function SchedulePage({
       );
     }
 
+    const { data: durationRow } = await admin
+      .from("appointments")
+      .select("duration_minutes")
+      .eq("id", gestao)
+      .maybeSingle();
+
     return (
       <ManageAppointment
         professionalId={id}
         professionalData={data}
         appointmentId={gestao}
+        services={services}
+        rescheduleDurationMinutes={
+          typeof durationRow?.duration_minutes === "number"
+            ? durationRow.duration_minutes
+            : null
+        }
       />
     );
+  }
+
+  let rescheduleDurationMinutes: number | null = null;
+
+  if (reagendar) {
+    const { data: appointment } = await admin
+      .from("appointments")
+      .select("duration_minutes")
+      .eq("id", reagendar)
+      .eq("professional_id", id)
+      .maybeSingle();
+
+    rescheduleDurationMinutes =
+      typeof appointment?.duration_minutes === "number"
+        ? appointment.duration_minutes
+        : null;
   }
 
   return (
@@ -126,6 +160,8 @@ export default async function SchedulePage({
       professionalData={data}
       mode={reagendar ? "reschedule" : "create"}
       initialAppointmentId={reagendar ?? ""}
+      services={services}
+      rescheduleDurationMinutes={rescheduleDurationMinutes}
     />
   );
 }

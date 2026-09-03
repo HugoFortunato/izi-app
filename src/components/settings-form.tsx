@@ -2,7 +2,7 @@
 
 import React, { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Loader } from "lucide-react";
+import { Check } from "lucide-react";
 import Cookies from "js-cookie";
 import { toast } from "sonner";
 import { format } from "date-fns";
@@ -28,6 +28,7 @@ import { createActivity } from "@/app/(settings)/settings/actions";
 import { Calendar, CalendarMultiple } from "./ui/calendar";
 import { privateCalendarClassNames } from "@/components/private/styles";
 import { cn } from "@/lib/utils";
+import { PendingWave } from "@/components/pending-wave";
 import {
   authErrorClass,
   authLabelClass,
@@ -361,7 +362,7 @@ export default function SettingsForm({
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 pb-28">
       <div className="mb-8">
-        <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-zinc-500">
+        <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-amber-200/50">
           ~/setup#
         </p>
         <h1 className="mt-3 text-3xl font-medium tracking-tight text-zinc-100">
@@ -374,8 +375,8 @@ export default function SettingsForm({
       </div>
 
       {Object.keys(publishedDays).length > 0 && (
-        <section className="mb-6 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-zinc-500">
+        <section className="mb-6 rounded-2xl border border-amber-200/15 bg-white/[0.03] p-5 shadow-[0_0_40px_-18px_rgba(251,191,36,0.35)]">
+          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-amber-200/50">
             já na agenda
           </p>
           <p className="mt-2 text-sm text-zinc-400">
@@ -425,8 +426,8 @@ export default function SettingsForm({
       )}
 
       <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
-        <section className="h-fit rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-zinc-500">
+        <section className="h-fit rounded-2xl border border-amber-200/15 bg-white/[0.03] p-5 shadow-[0_0_40px_-18px_rgba(251,191,36,0.35)]">
+          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-amber-200/50">
             01 · período
           </p>
 
@@ -520,7 +521,7 @@ export default function SettingsForm({
           )}
         </section>
 
-        <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-6">
+        <section className="rounded-2xl border border-amber-200/15 bg-white/[0.03] p-5 sm:p-6 shadow-[0_0_40px_-18px_rgba(251,191,36,0.35)]">
           {!hasPeriod ? (
             <p className="text-sm text-zinc-500">
               {isRangeMode
@@ -530,7 +531,7 @@ export default function SettingsForm({
           ) : (
             <div className="space-y-8">
               <div>
-                <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-zinc-500">
+                <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-amber-200/50">
                   02 · dias
                 </p>
                 <p className="mt-2 text-sm text-zinc-400">
@@ -594,7 +595,7 @@ export default function SettingsForm({
               {selectedDayKeys.length > 0 && (
                 <div className="space-y-6">
                   <div>
-                    <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-zinc-500">
+                    <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-amber-200/50">
                       03 · jornada
                     </p>
                     <p className="mt-2 text-sm text-zinc-400">
@@ -693,7 +694,7 @@ export default function SettingsForm({
                   </div>
 
                   <div>
-                    <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-zinc-500">
+                    <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-amber-200/50">
                       04 · horários
                     </p>
                     <div className="mt-3 flex flex-wrap gap-2">
@@ -795,11 +796,15 @@ export default function SettingsForm({
             <Button
               type="button"
               onClick={handleSubmit}
-              className={authPrimaryButtonClass}
+              className={cn(
+                authPrimaryButtonClass,
+                "relative overflow-hidden",
+                isPending && "disabled:opacity-100"
+              )}
               disabled={isPending}
             >
-              {isPending && <Loader className="mr-2 animate-spin" />}
-              Salvar disponibilidade
+              {isPending ? <PendingWave /> : null}
+              <span className="relative z-10">Salvar disponibilidade</span>
             </Button>
           </div>
         </div>

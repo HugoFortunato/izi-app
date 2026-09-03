@@ -18,7 +18,7 @@ export default function DashboardShortcuts({
         href="/appointments"
         className={cn(
           privateCardClass,
-          "group p-5 transition-colors hover:border-white/20 hover:bg-white/[0.05]"
+          "group p-5 transition-colors hover:border-amber-200/30 hover:bg-amber-400/[0.04]"
         )}
       >
         <CalendarDays className="h-4 w-4 text-zinc-500" />
@@ -35,7 +35,7 @@ export default function DashboardShortcuts({
         href="/availability"
         className={cn(
           privateCardClass,
-          "group p-5 transition-colors hover:border-white/20 hover:bg-white/[0.05]"
+          "group p-5 transition-colors hover:border-amber-200/30 hover:bg-amber-400/[0.04]"
         )}
       >
         <Clock className="h-4 w-4 text-zinc-500" />
@@ -54,7 +54,7 @@ export default function DashboardShortcuts({
         href="/settings"
         className={cn(
           privateCardClass,
-          "group p-5 transition-colors hover:border-white/20 hover:bg-white/[0.05] sm:col-span-2"
+          "group p-5 transition-colors hover:border-amber-200/30 hover:bg-amber-400/[0.04] sm:col-span-2"
         )}
       >
         <CalendarPlus className="h-4 w-4 text-zinc-500" />

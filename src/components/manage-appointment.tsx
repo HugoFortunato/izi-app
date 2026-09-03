@@ -9,6 +9,7 @@ import AuthShell from "@/components/auth/auth-shell";
 import ScheduleForm, {
   type ProfessionalData,
 } from "@/components/schedule-form";
+import type { PublicService } from "@/lib/services";
 import {
   doCancelAppointment,
   type ScheduleState,
@@ -28,10 +29,14 @@ export default function ManageAppointment({
   professionalId,
   professionalData,
   appointmentId,
+  services = [],
+  rescheduleDurationMinutes = null,
 }: {
   professionalId: string;
   professionalData: ProfessionalData;
   appointmentId: string;
+  services?: PublicService[];
+  rescheduleDurationMinutes?: number | null;
 }) {
   const [view, setView] = useState<ManageView>("menu");
   const [cancelState, cancelAction, cancelPending] = useActionState(
@@ -65,6 +70,8 @@ export default function ManageAppointment({
         professionalData={professionalData}
         mode="reschedule"
         initialAppointmentId={appointmentId}
+        services={services}
+        rescheduleDurationMinutes={rescheduleDurationMinutes}
       />
     );
   }

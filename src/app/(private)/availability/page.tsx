@@ -57,7 +57,7 @@ export default async function Availability() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
       <div className="mb-10">
-        <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-zinc-500">
+        <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-amber-200/50">
           ~/disponibilidade#
         </p>
         <h1 className="mt-3 text-3xl font-medium tracking-tight text-zinc-100">

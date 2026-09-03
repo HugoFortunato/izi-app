@@ -7,7 +7,11 @@ import { getProfessionalOwnerPhone } from "@/lib/professional-phone";
 import {
   buildCancellationWhatsAppMessage,
   buildWhatsAppUrl,
+  formatAppointmentDayMonth,
 } from "@/lib/whatsapp-messages";
+import { parseAvailableDays } from "@/lib/available-days";
+import { startConflicts, type AppointmentBlock } from "@/lib/slot-occupancy";
+
 export type ScheduleState =
   | {
       success: true;
@@ -21,6 +25,44 @@ export type ScheduleState =
       whatsappUrl?: string;
     }
   | { success?: false; error: string };
+
+function dayGrid(availableDays: unknown, date: string): string[] {
+  const days = parseAvailableDays(availableDays);
+  return days[formatAppointmentDayMonth(date)] ?? [];
+}
+
+async function loadDayBlocks(
+  admin: ReturnType<typeof createAdminClient>,
+  professionalId: string,
+  date: string,
+  excludeId?: string
+): Promise<AppointmentBlock[]> {
+  const withDuration = await admin
+    .from("appointments")
+    .select("id, time, duration_minutes")
+    .eq("professional_id", professionalId)
+    .eq("date", date);
+
+  if (withDuration.error) {
+    const legacy = await admin
+      .from("appointments")
+      .select("id, time")
+      .eq("professional_id", professionalId)
+      .eq("date", date);
+
+    return (legacy.data ?? [])
+      .filter((row) => !excludeId || String(row.id) !== String(excludeId))
+      .map((row) => ({ time: String(row.time), durationMinutes: null }));
+  }
+
+  return (withDuration.data ?? [])
+    .filter((row) => !excludeId || String(row.id) !== String(excludeId))
+    .map((row) => ({
+      time: String(row.time),
+      durationMinutes:
+        typeof row.duration_minutes === "number" ? row.duration_minutes : null,
+    }));
+}
 
 export async function doSchedule(
   _prevState: ScheduleState,
@@ -41,7 +83,7 @@ export async function doSchedule(
 
   const { data: professional } = await admin
     .from("professionals")
-    .select("user_id")
+    .select("user_id, available_days")
     .eq("id", professional_id)
     .maybeSingle();
 
@@ -53,28 +95,60 @@ export async function doSchedule(
     return { error: "Esta agenda não está disponível no momento." };
   }
 
-  const { data: existingAppointment } = await admin
-    .from("appointments")
-    .select("id")
-    .eq("professional_id", professional_id)
-    .eq("date", date)
-    .eq("time", time)
-    .maybeSingle();
+  const { data: services, error: servicesError } = await admin
+    .from("services")
+    .select("id, name, duration_minutes")
+    .eq("professional_id", professional_id);
 
-  if (existingAppointment) {
+  let serviceId: string | null = null;
+  let durationMinutes: number | null = null;
+  let bookingReason = reason;
+
+  if (!servicesError && (services?.length ?? 0) > 0) {
+    const serviceIdRaw = String(formData.get("service_id") ?? "").trim();
+    const service = services.find((item) => item.id === serviceIdRaw);
+
+    if (!service) {
+      return { error: "Escolha um serviço." };
+    }
+
+    serviceId = service.id as string;
+    durationMinutes =
+      typeof service.duration_minutes === "number"
+        ? service.duration_minutes
+        : null;
+    bookingReason = service.name as string;
+  }
+
+  const grid = dayGrid(professional?.available_days, date);
+
+  if (grid.length === 0) {
+    return { error: "Esta data não está disponível." };
+  }
+
+  const blocks = await loadDayBlocks(admin, professional_id, date);
+
+  if (startConflicts(time, durationMinutes, grid, blocks)) {
     return { error: "Horário indisponível. Por favor, escolha outro horário." };
+  }
+
+  const payload: Record<string, unknown> = {
+    professional_id,
+    client_name,
+    client_phone,
+    date,
+    time,
+    reason: bookingReason,
+  };
+
+  if (serviceId) {
+    payload.service_id = serviceId;
+    payload.duration_minutes = durationMinutes;
   }
 
   const { data: inserted, error } = await admin
     .from("appointments")
-    .insert({
-      professional_id,
-      client_name,
-      client_phone,
-      date,
-      time,
-      reason,
-    })
+    .insert(payload)
     .select("id")
     .single();
 
@@ -102,7 +176,7 @@ export async function doReschedule(
 
   const { data: professional } = await admin
     .from("professionals")
-    .select("user_id")
+    .select("user_id, available_days")
     .eq("id", professional_id)
     .maybeSingle();
 
@@ -114,26 +188,46 @@ export async function doReschedule(
     return { error: "Esta agenda não está disponível no momento." };
   }
 
-  const { data: appointment } = await admin
+  const withDuration = await admin
     .from("appointments")
-    .select("id, professional_id, date, time")
+    .select("id, professional_id, date, time, duration_minutes")
     .eq("id", appointmentId)
     .maybeSingle();
+
+  const appointment = withDuration.error
+    ? (
+        await admin
+          .from("appointments")
+          .select("id, professional_id, date, time")
+          .eq("id", appointmentId)
+          .maybeSingle()
+      ).data
+    : withDuration.data;
 
   if (!appointment || appointment.professional_id !== professional_id) {
     return { error: "Agendamento não encontrado." };
   }
 
-  const { data: clash } = await admin
-    .from("appointments")
-    .select("id")
-    .eq("professional_id", professional_id)
-    .eq("date", date)
-    .eq("time", time)
-    .neq("id", appointmentId)
-    .maybeSingle();
+  const durationMinutes =
+    "duration_minutes" in appointment &&
+    typeof appointment.duration_minutes === "number"
+      ? appointment.duration_minutes
+      : null;
 
-  if (clash) {
+  const grid = dayGrid(professional?.available_days, date);
+
+  if (grid.length === 0) {
+    return { error: "Esta data não está disponível." };
+  }
+
+  const blocks = await loadDayBlocks(
+    admin,
+    professional_id,
+    date,
+    appointmentId
+  );
+
+  if (startConflicts(time, durationMinutes, grid, blocks)) {
     return { error: "Horário indisponível. Por favor, escolha outro horário." };
   }
 
