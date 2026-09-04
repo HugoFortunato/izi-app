@@ -16,7 +16,8 @@ export default function UpdatedNextAppointment({
 
   return (
     <Button
-      className="cursor-pointer hover:bg-amber-200/10"
+      variant="ghost"
+      className="cursor-pointer"
       type="button"
       disabled={isPending}
       aria-busy={isPending}
