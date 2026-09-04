@@ -18,6 +18,38 @@ function toDigits(value: string): string {
   return value.replace(/\D/g, "");
 }
 
+export const updatedNextAppointment = async (professionalId: string) => {
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+
+  if (!auth.user) {
+    return { success: false, error: "Não autenticado." };
+  }
+
+  const { data: professional } = await supabase
+    .from("professionals")
+    .select("id")
+    .eq("id", professionalId)
+    .eq("user_id", auth.user.id)
+    .maybeSingle();
+
+  if (!professional) {
+    return { success: false, error: "Não autenticado." };
+  }
+
+  const { data: appointments } = await supabase
+    .from("appointments")
+    .select("*")
+    .eq("professional_id", professional.id)
+    .order("date", { ascending: true })
+    .order("time", { ascending: true })
+    .limit(1);
+
+  revalidatePath("/dashboard");
+
+  return { success: true, data: appointments };
+};
+
 export async function createService(
   _prev: ServiceFormState,
   formData: FormData

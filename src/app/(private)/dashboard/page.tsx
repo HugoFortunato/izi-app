@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { FlashToast } from "@/components/flash-toast";
 import ServicesCard from "@/components/services-card";
 import type { PublicService } from "@/lib/services";
+import UpdatedNextAppointment from "@/components/updated-next-appointment";
 
 export default async function Dashboard({
   searchParams,
@@ -131,9 +132,13 @@ export default async function Dashboard({
                   "block p-6 transition-colors hover:border-amber-200/30 sm:p-8"
                 )}
               >
-                <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-amber-200/50">
-                  próximo atendimento
-                </p>
+                <div className="flex items-center gap-2 justify-between">
+                  <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-amber-200/50">
+                    próximo atendimento
+                  </p>
+
+                  <UpdatedNextAppointment professionalId={userId || ""} />
+                </div>
                 {next?.date ? (
                   <>
                     <p className="mt-3 font-mono text-4xl tracking-tight text-zinc-100 sm:text-5xl">
