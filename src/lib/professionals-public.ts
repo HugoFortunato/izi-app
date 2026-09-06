@@ -103,12 +103,18 @@ export async function getPublicServices(
         typeof row.name === "string" &&
         Number.isInteger(row.duration_minutes)
     )
-    .map((row) => ({
-      id: row.id,
-      name: row.name,
-      duration_minutes: row.duration_minutes,
-      price_cents: Number.isInteger(row.price_cents) ? row.price_cents : null,
-    }));
+    .map(
+      (row): PublicService => ({
+        id: row.id,
+        name: row.name,
+        duration_minutes: row.duration_minutes,
+        price_cents:
+          typeof row.price_cents === "number" &&
+          Number.isInteger(row.price_cents)
+            ? row.price_cents
+            : null,
+      })
+    );
 }
 
 export async function getPublicTestimonials(
