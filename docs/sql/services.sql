@@ -11,8 +11,19 @@ CREATE TABLE IF NOT EXISTS public.services (
   professional_id uuid NOT NULL REFERENCES public.professionals (id) ON DELETE CASCADE,
   name text NOT NULL,
   duration_minutes int NOT NULL CHECK (duration_minutes > 0),
+  price_cents int CHECK (price_cents IS NULL OR price_cents >= 0),
   created_at timestamptz NOT NULL DEFAULT now()
 );
+
+ALTER TABLE public.services
+  ADD COLUMN IF NOT EXISTS price_cents int;
+
+ALTER TABLE public.services
+  DROP CONSTRAINT IF EXISTS services_price_cents_check;
+
+ALTER TABLE public.services
+  ADD CONSTRAINT services_price_cents_check
+  CHECK (price_cents IS NULL OR price_cents >= 0);
 
 CREATE INDEX IF NOT EXISTS services_professional_id_idx
   ON public.services (professional_id);
@@ -59,31 +70,38 @@ CREATE POLICY "Owners manage own services"
     )
   );
 
-CREATE OR REPLACE FUNCTION public.get_public_services(p_professional_id uuid)
-RETURNS TABLE (id uuid, name text, duration_minutes int)
+DROP FUNCTION IF EXISTS public.get_public_services(uuid);
+
+CREATE FUNCTION public.get_public_services(p_professional_id uuid)
+RETURNS TABLE (id uuid, name text, duration_minutes int, price_cents int)
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = public
 AS $$
-  SELECT s.id, s.name, s.duration_minutes
+  SELECT s.id, s.name, s.duration_minutes, s.price_cents
   FROM public.services s
   WHERE s.professional_id = p_professional_id
   ORDER BY s.created_at;
 $$;
 
+DROP FUNCTION IF EXISTS public.get_appointment_blocks(uuid, text);
+
 CREATE OR REPLACE FUNCTION public.get_appointment_blocks(
   p_professional_id uuid,
   p_date text
 )
-RETURNS TABLE (start_time text, duration_minutes int)
+RETURNS TABLE (start_time text, duration_minutes int, service_id uuid)
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = public
 AS $$
-  SELECT a.time::text, a.duration_minutes
+  SELECT a.time::text,
+    COALESCE(a.duration_minutes, s.duration_minutes),
+    a.service_id
   FROM public.appointments a
+  LEFT JOIN public.services s ON s.id = a.service_id
   WHERE a.professional_id = p_professional_id
     AND a.date::text = p_date;
 $$;

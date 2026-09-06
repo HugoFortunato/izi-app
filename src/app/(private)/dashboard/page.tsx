@@ -6,7 +6,9 @@ import { createClient } from "@/utils/supabase/server";
 import ScheduleLink from "@/components/schedule-link";
 import SettingsCard from "@/components/settings-card";
 import EditScheduleDialog from "@/components/edit-schedule-dialog";
-import DashboardShortcuts from "@/components/dashboard-shortcuts";
+import DashboardShortcuts, {
+  ProfileShortcutCard,
+} from "@/components/dashboard-shortcuts";
 import {
   privateCardClass,
   privateKickerClass,
@@ -82,18 +84,43 @@ export default async function Dashboard({
   let services: PublicService[] = [];
 
   if (professional?.id) {
-    const { data: serviceRows } = await supabase
+    const withPrice = await supabase
       .from("services")
-      .select("id, name, duration_minutes")
+      .select("id, name, duration_minutes, price_cents")
       .eq("professional_id", professional.id)
       .order("created_at", { ascending: true });
 
-    services = (serviceRows ?? []).filter(
-      (row): row is PublicService =>
-        Boolean(row?.id) &&
-        typeof row.name === "string" &&
-        typeof row.duration_minutes === "number"
-    );
+    const serviceRows = withPrice.error
+      ? (
+          await supabase
+            .from("services")
+            .select("id, name, duration_minutes")
+            .eq("professional_id", professional.id)
+            .order("created_at", { ascending: true })
+        ).data
+      : withPrice.data;
+
+    services = (serviceRows ?? []).flatMap((row) => {
+      if (
+        !row?.id ||
+        typeof row.name !== "string" ||
+        typeof row.duration_minutes !== "number"
+      ) {
+        return [];
+      }
+
+      return [
+        {
+          id: row.id,
+          name: row.name,
+          duration_minutes: row.duration_minutes,
+          price_cents:
+            "price_cents" in row && typeof row.price_cents === "number"
+              ? row.price_cents
+              : null,
+        },
+      ];
+    });
   }
 
   const canConfigure = services.length > 0 || hasAvailableDays;
@@ -122,7 +149,10 @@ export default async function Dashboard({
         <div className="space-y-6">
           <ServicesCard services={services} />
           {!professional || !hasAvailableDays ? (
-            <SettingsCard canConfigure={canConfigure} />
+            <>
+              <SettingsCard canConfigure={canConfigure} />
+              <ProfileShortcutCard />
+            </>
           ) : (
             <>
               <Link

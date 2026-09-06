@@ -18,9 +18,12 @@ export default function AuthShell({
   note,
   align = "center",
   wide = false,
+  wideMax = "lg",
   userName,
   planTag,
   showLogout = false,
+  asideExtra,
+  showAsideVisual = true,
   children,
 }: {
   kicker: string;
@@ -29,9 +32,12 @@ export default function AuthShell({
   note?: string;
   align?: "center" | "start";
   wide?: boolean;
+  wideMax?: "lg" | "2xl";
   userName?: string;
   planTag?: PlanNavbarTag;
   showLogout?: boolean;
+  asideExtra?: React.ReactNode;
+  showAsideVisual?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -77,10 +83,13 @@ export default function AuthShell({
       </header>
 
       <div className="grid min-h-0 flex-1 overflow-hidden lg:grid-cols-2">
-        <aside className="relative hidden min-h-0 overflow-hidden border-r border-white/5 lg:flex lg:flex-col px-10 py-8 xl:px-14 xl:py-10">
+        <aside className="relative hidden min-h-0 overflow-y-auto border-r border-white/5 lg:flex lg:flex-col px-10 py-8 xl:px-14 xl:py-10">
           <DigitRain />
           <motion.div
-            className="relative z-10 max-w-lg shrink-0"
+            className={cn(
+              "relative z-10 shrink-0",
+              asideExtra ? "w-full max-w-none" : "max-w-lg"
+            )}
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
@@ -99,15 +108,20 @@ export default function AuthShell({
                 {note}
               </p>
             ) : null}
+            {asideExtra ? (
+              <div className="relative z-10 mt-8 w-full">{asideExtra}</div>
+            ) : null}
           </motion.div>
-          <div className="relative z-10 mt-4 flex min-h-0 flex-1 items-end justify-center overflow-hidden">
-            <HeroCalendar size="auth" />
-          </div>
+          {showAsideVisual ? (
+            <div className="relative z-10 mt-4 flex min-h-0 flex-1 items-end justify-center overflow-hidden">
+              <HeroCalendar size="auth" />
+            </div>
+          ) : null}
         </aside>
 
         <main
           className={cn(
-            "relative flex min-h-0 justify-center overflow-y-auto px-6 py-8",
+            "relative flex min-h-0 justify-center overflow-y-auto px-6 py-6 sm:py-8",
             align === "start" ? "items-start" : "items-center"
           )}
         >
@@ -115,7 +129,7 @@ export default function AuthShell({
           <motion.div
             className={cn(
               "relative z-10 w-full",
-              wide ? "max-w-lg" : "max-w-md"
+              wide ? (wideMax === "2xl" ? "max-w-2xl" : "max-w-lg") : "max-w-md"
             )}
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}

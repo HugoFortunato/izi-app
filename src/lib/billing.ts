@@ -10,6 +10,7 @@ export const PAYWALLED_PATHS = [
   "/appointments",
   "/availability",
   "/settings",
+  "/profile",
 ] as const;
 
 export function isPaywalledPath(pathname: string): boolean {

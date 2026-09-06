@@ -10,6 +10,7 @@ import ScheduleForm, {
   type ProfessionalData,
 } from "@/components/schedule-form";
 import type { PublicService } from "@/lib/services";
+import type { PublicTestimonial } from "@/lib/profile";
 import {
   doCancelAppointment,
   type ScheduleState,
@@ -20,6 +21,8 @@ import {
   authSecondaryButtonClass,
 } from "@/components/auth/styles";
 import { useWhatsAppHandoff } from "@/hooks/useWhatsAppHandoff";
+import { privateCardClass } from "@/components/private/styles";
+import { cn } from "@/lib/utils";
 
 const cancelInitial: ScheduleState = { success: false, error: "" };
 
@@ -30,12 +33,14 @@ export default function ManageAppointment({
   professionalData,
   appointmentId,
   services = [],
+  testimonials = [],
   rescheduleDurationMinutes = null,
 }: {
   professionalId: string;
   professionalData: ProfessionalData;
   appointmentId: string;
   services?: PublicService[];
+  testimonials?: PublicTestimonial[];
   rescheduleDurationMinutes?: number | null;
 }) {
   const [view, setView] = useState<ManageView>("menu");
@@ -71,6 +76,7 @@ export default function ManageAppointment({
         mode="reschedule"
         initialAppointmentId={appointmentId}
         services={services}
+        testimonials={testimonials}
         rescheduleDurationMinutes={rescheduleDurationMinutes}
       />
     );
@@ -140,7 +146,7 @@ export default function ManageAppointment({
               agenda · cancelar
             </p>
           </div>
-          <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+          <section className={cn(privateCardClass, "p-5")}>
             <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-zinc-500">
               código
             </p>
@@ -206,7 +212,7 @@ export default function ManageAppointment({
             Escolha se quer marcar outro horário ou cancelar este.
           </p>
         </div>
-        <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+        <section className={cn(privateCardClass, "p-5")}>
           <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-zinc-500">
             código
           </p>

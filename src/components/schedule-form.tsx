@@ -25,10 +25,21 @@ import {
   authPrimaryButtonClass,
 } from "@/components/auth/styles";
 import type { PublicService } from "@/lib/services";
-import { formatDurationMinutes } from "@/lib/time-slots";
+import { ServiceMeta } from "@/components/service-meta";
+import type { PublicTestimonial } from "@/lib/profile";
+import PublicBusinessProfile from "@/components/public-business-profile";
+import { privateCardClass } from "@/components/private/styles";
 import {
+  formatDurationMinutes,
+  minutesToTime,
+  timeToMinutes,
+} from "@/lib/time-slots";
+import {
+  asDurationMinutes,
   canStartServiceAt,
+  occupiedChipLabel,
   occupiedSlotSet,
+  slotsCoveredByStart,
   type AppointmentBlock,
 } from "@/lib/slot-occupancy";
 
@@ -47,6 +58,10 @@ export interface ProfessionalData {
   id: string;
   name: string;
   available_days: AvailableDays | Record<string, string[]> | null;
+  photo_url?: string | null;
+  instagram?: string | null;
+  address?: string | null;
+  whatsapp_phone?: string | null;
 }
 
 export default function ScheduleForm({
@@ -56,6 +71,7 @@ export default function ScheduleForm({
   initialAppointmentId = "",
   services = [],
   rescheduleDurationMinutes = null,
+  testimonials = [],
 }: {
   professionalId: string;
   professionalData: ProfessionalData;
@@ -63,6 +79,7 @@ export default function ScheduleForm({
   initialAppointmentId?: string;
   services?: PublicService[];
   rescheduleDurationMinutes?: number | null;
+  testimonials?: PublicTestimonial[];
 }) {
   const router = useRouter();
   const isReschedule = mode === "reschedule";
@@ -104,9 +121,11 @@ export default function ScheduleForm({
   const selectedService = services.find(
     (service) => service.id === selectedServiceId
   );
-  const durationMinutes = isReschedule
-    ? rescheduleDurationMinutes
-    : (selectedService?.duration_minutes ?? null);
+  const durationMinutes = asDurationMinutes(
+    isReschedule
+      ? rescheduleDurationMinutes
+      : (selectedService?.duration_minutes ?? null)
+  );
   const serviceReady = !showServiceStep || Boolean(selectedServiceId);
 
   const getDateLabels = (day: string) => {
@@ -179,12 +198,18 @@ export default function ScheduleForm({
         const rows = (data ?? []) as {
           start_time: string;
           duration_minutes: number | null;
+          service_id?: string | null;
         }[];
 
         setBlocks(
           rows.map((row) => ({
             time: row.start_time,
-            durationMinutes: row.duration_minutes,
+            durationMinutes:
+              asDurationMinutes(row.duration_minutes) ??
+              asDurationMinutes(
+                services.find((service) => service.id === row.service_id)
+                  ?.duration_minutes
+              ),
           }))
         );
         return;
@@ -319,6 +344,16 @@ export default function ScheduleForm({
   ).slice();
 
   const occupied = occupiedSlotSet(dayGrid, blocks);
+  const reservedPreview =
+    form.selectedTime && durationMinutes && durationMinutes > 0
+      ? new Set(
+          slotsCoveredByStart(form.selectedTime, durationMinutes, dayGrid)
+        )
+      : new Set<string>();
+  const reservedUntil =
+    form.selectedTime && durationMinutes && durationMinutes > 0
+      ? minutesToTime(timeToMinutes(form.selectedTime) + durationMinutes)
+      : null;
   const visibleTimes = dayGrid
     .filter((time) => !isTimeInPast(time, form.selectedDate))
     .sort((a, b) => a.localeCompare(b));
@@ -356,6 +391,14 @@ export default function ScheduleForm({
   };
 
   const professionalName = professionalData?.name || "o profissional";
+  const hasProfile = Boolean(
+    professionalData.photo_url ||
+    professionalData.address ||
+    professionalData.instagram ||
+    professionalData.whatsapp_phone ||
+    testimonials[0] ||
+    hasServices
+  );
   const dayStep = showServiceStep ? "02" : "01";
   const timeStep = showServiceStep ? "03" : "02";
   const dataStep = showServiceStep ? "04" : "03";
@@ -385,16 +428,32 @@ export default function ScheduleForm({
       }
       align="start"
       wide
+      wideMax="2xl"
+      showAsideVisual={false}
+      asideExtra={
+        hasProfile ? (
+          <PublicBusinessProfile
+            name={professionalName}
+            photoUrl={professionalData.photo_url}
+            address={professionalData.address}
+            instagram={professionalData.instagram}
+            whatsappPhone={professionalData.whatsapp_phone}
+            testimonials={testimonials}
+            services={services}
+            variant="featured"
+          />
+        ) : null
+      }
     >
-      <form action={formAction} className="space-y-6">
+      <form action={formAction} className="space-y-5">
         <div className="lg:hidden">
           <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-zinc-500">
             {isReschedule ? "agenda · reagendar" : "agenda · agendar"}
           </p>
-          <h2 className="mt-3 text-3xl font-medium tracking-tight text-zinc-100">
+          <h2 className="mt-2 text-xl font-medium tracking-tight text-zinc-100">
             {isReschedule ? "Reagendar" : "Agendar"} com {professionalName}
           </h2>
-          <p className="mt-2 text-zinc-400">
+          <p className="mt-1 text-sm text-zinc-400">
             {isReschedule
               ? "Escolha o novo dia e horário."
               : hasServices
@@ -404,10 +463,10 @@ export default function ScheduleForm({
         </div>
 
         <div className="hidden lg:block">
-          <h2 className="text-3xl font-medium tracking-tight text-zinc-100">
+          <h2 className="text-2xl font-medium tracking-tight text-zinc-100">
             {isReschedule ? "Reagendar" : "Agendar"}
           </h2>
-          <p className="mt-2 text-zinc-400">
+          <p className="mt-1 text-sm text-zinc-400">
             {isReschedule
               ? "Confirme o novo dia e o horário."
               : hasServices
@@ -435,13 +494,26 @@ export default function ScheduleForm({
             <input
               type="hidden"
               name="duration_minutes"
-              value={selectedService?.duration_minutes ?? ""}
+              value={durationMinutes ?? ""}
             />
           </>
         )}
 
+        <div className="lg:hidden">
+          <PublicBusinessProfile
+            name={professionalName}
+            photoUrl={professionalData.photo_url}
+            address={professionalData.address}
+            instagram={professionalData.instagram}
+            whatsappPhone={professionalData.whatsapp_phone}
+            testimonials={testimonials}
+            services={services}
+            variant="compact"
+          />
+        </div>
+
         {isReschedule && (
-          <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+          <section className={cn(privateCardClass, "p-5")}>
             <Label htmlFor="appointment_id" className={authLabelClass}>
               ID do agendamento
             </Label>
@@ -458,41 +530,47 @@ export default function ScheduleForm({
         )}
 
         {showServiceStep && (
-          <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+          <section className={cn(privateCardClass, "p-5")}>
             <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-zinc-500">
               01 · serviço
             </p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              {services.map((service) => (
-                <Button
-                  key={service.id}
-                  type="button"
-                  size="sm"
-                  className={cn(
-                    chipClass(selectedServiceId === service.id),
-                    "h-auto min-h-8 py-1.5"
-                  )}
-                  onClick={() => {
-                    setSelectedServiceId(service.id);
-                    handleChange("selectedTime", "");
-                  }}
-                >
-                  {service.name}
-                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] opacity-70">
-                    {formatDurationMinutes(service.duration_minutes)}
-                  </span>
-                </Button>
-              ))}
+            <div className="mt-3 flex flex-wrap gap-2">
+              {services.map((service) => {
+                const selected = selectedServiceId === service.id;
+
+                return (
+                  <Button
+                    key={service.id}
+                    type="button"
+                    size="sm"
+                    className={cn(
+                      chipClass(selected),
+                      "h-auto max-w-full min-h-8 whitespace-normal py-1.5"
+                    )}
+                    onClick={() => {
+                      setSelectedServiceId(service.id);
+                      handleChange("selectedTime", "");
+                    }}
+                  >
+                    {service.name}
+                    <ServiceMeta
+                      durationMinutes={service.duration_minutes}
+                      priceCents={service.price_cents}
+                      onLight={selected}
+                    />
+                  </Button>
+                );
+              })}
             </div>
           </section>
         )}
 
         {serviceReady && (
-          <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+          <section className={cn(privateCardClass, "p-5")}>
             <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-zinc-500">
               {dayStep} · dia
             </p>
-            <div className="mt-4 flex flex-wrap gap-2">
+            <div className="mt-3 flex flex-wrap gap-2">
               {availableDates.map((day) => (
                 <Button
                   id="date"
@@ -520,14 +598,15 @@ export default function ScheduleForm({
         )}
 
         {serviceReady && form.selectedWeekday && (
-          <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+          <section className={cn(privateCardClass, "p-5")}>
             <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-zinc-500">
               {timeStep} · horário
             </p>
             {durationMinutes && durationMinutes > 0 ? (
-              <p className="mt-2 text-sm text-zinc-500">
-                Este serviço reserva {formatDurationMinutes(durationMinutes)} a
-                partir do horário escolhido.
+              <p className="mt-2 text-sm text-zinc-400">
+                {reservedUntil
+                  ? `Este serviço reserva ${formatDurationMinutes(durationMinutes)}, das ${form.selectedTime} às ${reservedUntil}.`
+                  : `Este serviço reserva ${formatDurationMinutes(durationMinutes)} a partir do horário escolhido.`}
               </p>
             ) : null}
             {availableTimes.length === 0 ? (
@@ -537,20 +616,57 @@ export default function ScheduleForm({
                   : "Não há horários disponíveis para esta data."}
               </p>
             ) : (
-              <div className="mt-4 flex flex-wrap gap-2">
+              <div className="mt-3 flex flex-wrap gap-2">
                 {availableTimes.map((time) => {
                   const status = timeChipStatus(time);
                   const selected = form.selectedTime === time;
 
                   if (status === "occupied") {
+                    const occupiedChip = occupiedChipLabel(
+                      time,
+                      availableTimes,
+                      blocks,
+                      occupied
+                    );
+
+                    if (occupiedChip === "skip" || !occupiedChip) {
+                      return null;
+                    }
+
                     return (
                       <Button
                         key={time}
                         type="button"
                         size="sm"
                         disabled
-                        aria-label={`${time} ocupado`}
+                        aria-label={occupiedChip.aria}
                         className="rounded-full border border-red-400/40 bg-red-400/15 text-sm text-red-200 shadow-none disabled:opacity-100"
+                      >
+                        {occupiedChip.label}
+                      </Button>
+                    );
+                  }
+
+                  if (reservedPreview.has(time) && !selected) {
+                    const canStartHere = status === "free";
+
+                    return (
+                      <Button
+                        key={time}
+                        type="button"
+                        size="sm"
+                        disabled={!canStartHere}
+                        aria-label={
+                          canStartHere
+                            ? `${time}, reservado neste horário`
+                            : `${time}, fim da reserva`
+                        }
+                        className="rounded-full border border-amber-200/40 bg-amber-400/15 text-sm text-amber-100 shadow-none hover:bg-amber-400/20 disabled:opacity-100"
+                        onClick={
+                          canStartHere
+                            ? () => handleChange("selectedTime", time)
+                            : undefined
+                        }
                       >
                         {time}
                       </Button>
@@ -587,7 +703,7 @@ export default function ScheduleForm({
               </div>
             )}
             {hasServices && availableTimes.length > 0 && (
-              <ul className="mt-5 flex flex-wrap gap-x-4 gap-y-2 font-mono text-[10px] uppercase tracking-[0.16em] text-zinc-500">
+              <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-2 font-mono text-[10px] uppercase tracking-[0.16em] text-zinc-500">
                 <li className="flex items-center gap-2">
                   <span className="h-2.5 w-2.5 rounded-full border border-white/15 bg-white/10" />
                   Livre
@@ -600,43 +716,49 @@ export default function ScheduleForm({
                   <span className="h-2.5 w-2.5 rounded-full border border-white/10 bg-white/5 opacity-40" />
                   Não cabe neste horário
                 </li>
+                <li className="flex items-center gap-2">
+                  <span className="h-2.5 w-2.5 rounded-full border border-amber-200/40 bg-amber-400/30" />
+                  Reservado neste horário
+                </li>
               </ul>
             )}
           </section>
         )}
 
         {!isReschedule && (
-          <section className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+          <section className={cn(privateCardClass, "space-y-3 p-5")}>
             <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-zinc-500">
               {dataStep} · seus dados
             </p>
-            <div>
-              <Label htmlFor="client_name" className={authLabelClass}>
-                Seu nome
-              </Label>
-              <Input
-                id="client_name"
-                name="client_name"
-                type="text"
-                value={form.clientName}
-                onChange={(e) => handleChange("clientName", e.target.value)}
-                className={authInputClass}
-              />
-            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <Label htmlFor="client_name" className={authLabelClass}>
+                  Seu nome
+                </Label>
+                <Input
+                  id="client_name"
+                  name="client_name"
+                  type="text"
+                  value={form.clientName}
+                  onChange={(e) => handleChange("clientName", e.target.value)}
+                  className={authInputClass}
+                />
+              </div>
 
-            <div>
-              <Label htmlFor="client_phone" className={authLabelClass}>
-                Telefone
-              </Label>
-              <Input
-                id="client_phone"
-                type="text"
-                value={form.clientPhone}
-                onChange={(e) => handlePhoneChange(e.target.value)}
-                placeholder="(11) 99999-9999"
-                maxLength={15}
-                className={authInputClass}
-              />
+              <div>
+                <Label htmlFor="client_phone" className={authLabelClass}>
+                  Telefone
+                </Label>
+                <Input
+                  id="client_phone"
+                  type="text"
+                  value={form.clientPhone}
+                  onChange={(e) => handlePhoneChange(e.target.value)}
+                  placeholder="(11) 99999-9999"
+                  maxLength={15}
+                  className={authInputClass}
+                />
+              </div>
             </div>
 
             {!hasServices && (

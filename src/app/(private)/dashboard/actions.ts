@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/utils/supabase/server";
+import { parsePriceToCents } from "@/lib/services";
 import { APPOINTMENT_DURATION_OPTIONS } from "@/lib/time-slots";
 
 export type ServiceFormState = {
@@ -13,6 +14,16 @@ export type ServiceFormState = {
 const DURATION_VALUES = new Set<number>(
   APPOINTMENT_DURATION_OPTIONS.map((item) => item.value)
 );
+
+function isMissingPriceColumn(error: {
+  code?: string;
+  message?: string;
+  details?: string;
+}) {
+  const text = `${error.message ?? ""} ${error.details ?? ""}`.toLowerCase();
+
+  return text.includes("price_cents");
+}
 
 function toDigits(value: string): string {
   return value.replace(/\D/g, "");
@@ -56,6 +67,9 @@ export async function createService(
 ): Promise<ServiceFormState> {
   const name = String(formData.get("name") ?? "").trim();
   const duration = Number(formData.get("duration_minutes"));
+  const priceCents = parsePriceToCents(
+    String(formData.get("price_cents") ?? "")
+  );
 
   if (!name) {
     return { success: false, error: "Informe o nome do serviço." };
@@ -63,6 +77,10 @@ export async function createService(
 
   if (!DURATION_VALUES.has(duration)) {
     return { success: false, error: "Escolha um tempo estimado válido." };
+  }
+
+  if (priceCents == null) {
+    return { success: false, error: "Informe o preço do serviço." };
   }
 
   const supabase = await createClient();
@@ -109,17 +127,47 @@ export async function createService(
     professionalId = inserted.id as string;
   }
 
-  const { error } = await supabase.from("services").insert({
+  const payload = {
     professional_id: professionalId,
     name,
     duration_minutes: duration,
-  });
+    price_cents: priceCents,
+  };
 
-  if (error) {
+  const { error } = await supabase.from("services").insert(payload);
+
+  if (error && isMissingPriceColumn(error)) {
+    const { error: fallbackError } = await supabase.from("services").insert({
+      professional_id: professionalId,
+      name,
+      duration_minutes: duration,
+    });
+
+    if (!fallbackError) {
+      revalidatePath("/dashboard");
+      revalidatePath(`/schedule/${professionalId}`);
+
+      return {
+        success: true,
+        message:
+          "Serviço adicionado. Para gravar o preço, rode docs/sql/services-price.sql no Supabase.",
+      };
+    }
+
+    console.error("Failed to create service without price", fallbackError);
+
     return {
       success: false,
-      error:
-        "Não foi possível salvar. Rode o SQL de serviços no Supabase e tente de novo.",
+      error: "Não foi possível salvar o serviço. Tente de novo.",
+    };
+  }
+
+  if (error) {
+    console.error("Failed to create service", error);
+
+    return {
+      success: false,
+      error: "Não foi possível salvar o serviço. Tente de novo.",
     };
   }
 

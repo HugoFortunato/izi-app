@@ -32,6 +32,7 @@ const NAV = [
   { href: "/dashboard", label: "Painel" },
   { href: "/appointments", label: "Agendamentos" },
   { href: "/availability", label: "Disponibilidade" },
+  { href: "/profile", label: "Perfil" },
 ];
 
 export function Header({

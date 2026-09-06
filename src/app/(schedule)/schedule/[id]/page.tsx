@@ -6,7 +6,11 @@ import { professionalAcceptsBookings } from "@/lib/subscription-access";
 import {
   getPublicProfessional,
   getPublicServices,
+  getPublicTestimonials,
 } from "@/lib/professionals-public";
+import { getProfessionalOwnerPhone } from "@/lib/professional-phone";
+import { resolveAppointmentDuration } from "@/lib/appointment-duration";
+import { toWhatsAppPhoneDigits } from "@/lib/whatsapp-messages";
 import { createAdminClient } from "@/utils/supabase/admin";
 
 interface PageProps {
@@ -38,16 +42,17 @@ export default async function SchedulePage({
 }: PageProps) {
   const { id } = await params;
   const { gestao, reagendar } = await searchParams;
-  const [data, services] = await Promise.all([
+  const [data, services, testimonials] = await Promise.all([
     getPublicProfessional(id),
     getPublicServices(id),
+    getPublicTestimonials(id),
   ]);
   const admin = createAdminClient();
 
   const { data: owner } = data
     ? await admin
         .from("professionals")
-        .select("user_id")
+        .select("user_id, phone")
         .eq("id", id)
         .maybeSingle()
     : { data: null };
@@ -90,10 +95,18 @@ export default async function SchedulePage({
     );
   }
 
+  const professionalData = {
+    ...data,
+    whatsapp_phone:
+      toWhatsAppPhoneDigits(data.phone) ??
+      toWhatsAppPhoneDigits(owner?.phone) ??
+      (await getProfessionalOwnerPhone(id, owner?.user_id ?? null)),
+  };
+
   if (gestao) {
     const { data: appointment } = await admin
       .from("appointments")
-      .select("id")
+      .select("id, duration_minutes, service_id")
       .eq("id", gestao)
       .eq("professional_id", id)
       .maybeSingle();
@@ -117,23 +130,18 @@ export default async function SchedulePage({
       );
     }
 
-    const { data: durationRow } = await admin
-      .from("appointments")
-      .select("duration_minutes")
-      .eq("id", gestao)
-      .maybeSingle();
-
     return (
       <ManageAppointment
         professionalId={id}
-        professionalData={data}
+        professionalData={professionalData}
         appointmentId={gestao}
         services={services}
-        rescheduleDurationMinutes={
-          typeof durationRow?.duration_minutes === "number"
-            ? durationRow.duration_minutes
-            : null
-        }
+        testimonials={testimonials}
+        rescheduleDurationMinutes={await resolveAppointmentDuration(
+          admin,
+          appointment.duration_minutes,
+          appointment.service_id
+        )}
       />
     );
   }
@@ -143,24 +151,26 @@ export default async function SchedulePage({
   if (reagendar) {
     const { data: appointment } = await admin
       .from("appointments")
-      .select("duration_minutes")
+      .select("duration_minutes, service_id")
       .eq("id", reagendar)
       .eq("professional_id", id)
       .maybeSingle();
 
-    rescheduleDurationMinutes =
-      typeof appointment?.duration_minutes === "number"
-        ? appointment.duration_minutes
-        : null;
+    rescheduleDurationMinutes = await resolveAppointmentDuration(
+      admin,
+      appointment?.duration_minutes,
+      appointment?.service_id
+    );
   }
 
   return (
     <ScheduleForm
       professionalId={id}
-      professionalData={data}
+      professionalData={professionalData}
       mode={reagendar ? "reschedule" : "create"}
       initialAppointmentId={reagendar ?? ""}
       services={services}
+      testimonials={testimonials}
       rescheduleDurationMinutes={rescheduleDurationMinutes}
     />
   );

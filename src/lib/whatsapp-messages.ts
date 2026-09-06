@@ -152,6 +152,40 @@ export function buildWhatsAppUrl(
   return `https://api.whatsapp.com/send?phone=${phone}&text=${text}`;
 }
 
+export function buildWhatsAppChatUrl(
+  phoneDigits: string | null | undefined
+): string | null {
+  const phone = toWhatsAppPhoneDigits(phoneDigits);
+
+  if (!phone) {
+    return null;
+  }
+
+  return `https://api.whatsapp.com/send?phone=${phone}`;
+}
+
+export function formatWhatsAppDisplay(
+  phoneDigits: string | null | undefined
+): string | null {
+  const phone = toWhatsAppPhoneDigits(phoneDigits);
+
+  if (!phone) {
+    return null;
+  }
+
+  const local = phone.startsWith("55") ? phone.slice(2) : phone;
+
+  if (local.length === 11) {
+    return `(${local.slice(0, 2)}) ${local.slice(2, 7)}-${local.slice(7)}`;
+  }
+
+  if (local.length === 10) {
+    return `(${local.slice(0, 2)}) ${local.slice(2, 6)}-${local.slice(6)}`;
+  }
+
+  return local;
+}
+
 /** Digits only, with Brazil country code 55 when missing. */
 export function toWhatsAppPhoneDigits(
   phone: string | null | undefined

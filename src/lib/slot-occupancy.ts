@@ -13,10 +13,22 @@ function sortGrid(grid: string[]): string[] {
   return [...grid].sort((a, b) => timeToMinutes(a) - timeToMinutes(b));
 }
 
+export function asDurationMinutes(value: unknown): number | null {
+  const n =
+    typeof value === "number" ? value : Number(String(value ?? "").trim());
+
+  if (!Number.isInteger(n) || n < 1) {
+    return null;
+  }
+
+  return n;
+}
+
 function normalizeTime(time: string): string {
   const trimmed = time.trim();
-  const hhmm = /^\d{1,2}:\d{2}:\d{2}$/.test(trimmed)
-    ? trimmed.slice(0, 5)
+  const match = /^(\d{1,2}):(\d{2})(?::\d{2}(?:\.\d+)?)?$/.exec(trimmed);
+  const hhmm = match
+    ? minutesToTime(Number(match[1]) * 60 + Number(match[2]))
     : trimmed;
   const minutes = timeToMinutes(hhmm);
 
@@ -53,13 +65,15 @@ export function occupiedSlotSet(
   for (const block of blocks) {
     const start = normalizeTime(block.time);
 
-    if (!block.durationMinutes || block.durationMinutes < 1) {
+    const duration = asDurationMinutes(block.durationMinutes);
+
+    if (!duration) {
       occupied.add(start);
       continue;
     }
 
     const startMin = timeToMinutes(start);
-    const endMin = startMin + block.durationMinutes;
+    const endMin = startMin + duration;
 
     for (const slot of sorted) {
       const t = timeToMinutes(slot);
@@ -123,6 +137,83 @@ export function canStartServiceAt(
   return coveredUntil >= endMin;
 }
 
+export function appointmentDisplayRange(block: AppointmentBlock): {
+  start: string;
+  end: string | null;
+} {
+  const start = normalizeTime(block.time);
+  const duration = asDurationMinutes(block.durationMinutes);
+
+  return {
+    start,
+    end: duration ? minutesToTime(timeToMinutes(start) + duration) : null,
+  };
+}
+
+function belongsToRange(
+  time: string,
+  start: string,
+  end: string | null
+): boolean {
+  const t = timeToMinutes(normalizeTime(time));
+  const startMin = timeToMinutes(start);
+
+  if (!Number.isFinite(t) || !Number.isFinite(startMin)) {
+    return normalizeTime(time) === start;
+  }
+
+  if (!end) {
+    return t === startMin;
+  }
+
+  return t >= startMin && t < timeToMinutes(end);
+}
+
+/** Label for an occupied chip, or `"skip"` when a later slot is inside the same block. */
+export function occupiedChipLabel(
+  time: string,
+  visibleTimes: string[],
+  blocks: AppointmentBlock[],
+  occupied: Set<string>
+): { label: string; aria: string } | "skip" | null {
+  if (!occupied.has(time)) {
+    return null;
+  }
+
+  const block = blocks.find((item) => {
+    const range = appointmentDisplayRange(item);
+
+    return belongsToRange(time, range.start, range.end);
+  });
+
+  if (!block) {
+    return { label: time, aria: `${time} ocupado` };
+  }
+
+  const range = appointmentDisplayRange(block);
+  const firstVisible = visibleTimes.find((slot) =>
+    belongsToRange(slot, range.start, range.end)
+  );
+
+  if (firstVisible !== time) {
+    return "skip";
+  }
+
+  if (!range.end) {
+    return { label: range.start, aria: `${range.start} ocupado` };
+  }
+
+  return {
+    label: `${range.start} → ${range.end}`,
+    aria: `Ocupado das ${range.start} às ${range.end}`,
+  };
+}
+
+/**
+ * Chips to highlight for a chosen start, including the end time.
+ * 08:00 + 60 → 08:00…09:00; 08:00 + 90 → 08:00…09:30.
+ * Occupancy stays half-open (`occupiedSlotSet`): the next client can still start at the end.
+ */
 export function slotsCoveredByStart(
   slot: string,
   durationMinutes: number,
@@ -134,7 +225,7 @@ export function slotsCoveredByStart(
   return sortGrid(grid).filter((item) => {
     const t = timeToMinutes(item);
 
-    return t >= startMin && t < endMin;
+    return t >= startMin && t <= endMin;
   });
 }
 

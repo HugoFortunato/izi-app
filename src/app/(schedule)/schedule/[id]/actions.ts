@@ -10,7 +10,12 @@ import {
   formatAppointmentDayMonth,
 } from "@/lib/whatsapp-messages";
 import { parseAvailableDays } from "@/lib/available-days";
-import { startConflicts, type AppointmentBlock } from "@/lib/slot-occupancy";
+import { resolveAppointmentDuration } from "@/lib/appointment-duration";
+import {
+  asDurationMinutes,
+  startConflicts,
+  type AppointmentBlock,
+} from "@/lib/slot-occupancy";
 
 export type ScheduleState =
   | {
@@ -39,7 +44,7 @@ async function loadDayBlocks(
 ): Promise<AppointmentBlock[]> {
   const withDuration = await admin
     .from("appointments")
-    .select("id, time, duration_minutes")
+    .select("id, time, duration_minutes, service_id")
     .eq("professional_id", professionalId)
     .eq("date", date);
 
@@ -55,13 +60,43 @@ async function loadDayBlocks(
       .map((row) => ({ time: String(row.time), durationMinutes: null }));
   }
 
-  return (withDuration.data ?? [])
-    .filter((row) => !excludeId || String(row.id) !== String(excludeId))
-    .map((row) => ({
-      time: String(row.time),
-      durationMinutes:
-        typeof row.duration_minutes === "number" ? row.duration_minutes : null,
-    }));
+  const rows = (withDuration.data ?? []).filter(
+    (row) => !excludeId || String(row.id) !== String(excludeId)
+  );
+  const missingServiceIds = [
+    ...new Set(
+      rows
+        .filter(
+          (row) =>
+            !asDurationMinutes(row.duration_minutes) && Boolean(row.service_id)
+        )
+        .map((row) => String(row.service_id))
+    ),
+  ];
+  const durationByService = new Map<string, number>();
+
+  if (missingServiceIds.length > 0) {
+    const { data: services } = await admin
+      .from("services")
+      .select("id, duration_minutes")
+      .in("id", missingServiceIds);
+
+    for (const service of services ?? []) {
+      const duration = asDurationMinutes(service.duration_minutes);
+
+      if (duration) {
+        durationByService.set(String(service.id), duration);
+      }
+    }
+  }
+
+  return rows.map((row) => ({
+    time: String(row.time),
+    durationMinutes:
+      asDurationMinutes(row.duration_minutes) ??
+      durationByService.get(String(row.service_id)) ??
+      null,
+  }));
 }
 
 export async function doSchedule(
@@ -113,10 +148,7 @@ export async function doSchedule(
     }
 
     serviceId = service.id as string;
-    durationMinutes =
-      typeof service.duration_minutes === "number"
-        ? service.duration_minutes
-        : null;
+    durationMinutes = asDurationMinutes(service.duration_minutes);
     bookingReason = service.name as string;
   }
 
@@ -190,7 +222,7 @@ export async function doReschedule(
 
   const withDuration = await admin
     .from("appointments")
-    .select("id, professional_id, date, time, duration_minutes")
+    .select("id, professional_id, date, time, duration_minutes, service_id")
     .eq("id", appointmentId)
     .maybeSingle();
 
@@ -208,11 +240,11 @@ export async function doReschedule(
     return { error: "Agendamento não encontrado." };
   }
 
-  const durationMinutes =
-    "duration_minutes" in appointment &&
-    typeof appointment.duration_minutes === "number"
-      ? appointment.duration_minutes
-      : null;
+  const durationMinutes = await resolveAppointmentDuration(
+    admin,
+    "duration_minutes" in appointment ? appointment.duration_minutes : null,
+    "service_id" in appointment ? appointment.service_id : null
+  );
 
   const grid = dayGrid(professional?.available_days, date);
 

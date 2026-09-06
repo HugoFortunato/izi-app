@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -12,10 +12,7 @@ import {
   deleteService,
   type ServiceFormState,
 } from "@/app/(private)/dashboard/actions";
-import {
-  APPOINTMENT_DURATION_OPTIONS,
-  formatDurationMinutes,
-} from "@/lib/time-slots";
+import { APPOINTMENT_DURATION_OPTIONS } from "@/lib/time-slots";
 import { privateCardClass } from "@/components/private/styles";
 import {
   authInputClass,
@@ -23,7 +20,8 @@ import {
   authPrimaryButtonClass,
 } from "@/components/auth/styles";
 import { cn } from "@/lib/utils";
-import type { PublicService } from "@/lib/services";
+import { formatPriceInputFromDigits, type PublicService } from "@/lib/services";
+import { ServiceMeta } from "@/components/service-meta";
 import { PendingWave } from "@/components/pending-wave";
 
 const initial: ServiceFormState = { success: false };
@@ -41,12 +39,18 @@ export default function ServicesCard({
     deleteService,
     initial
   );
+  const formRef = useRef<HTMLFormElement>(null);
+  const [priceDigits, setPriceDigits] = useState("");
 
   useEffect(() => {
     if (createState.success && createState.message) {
       toast.success(createState.message);
     } else if (createState.error) {
       toast.error(createState.error);
+    }
+    if (createState.success) {
+      formRef.current?.reset();
+      setPriceDigits("");
     }
   }, [createState]);
 
@@ -69,8 +73,8 @@ export default function ServicesCard({
         O que você atende.
       </h2>
       <p className="mt-2 max-w-md text-zinc-400">
-        Nome e tempo estimado. O cliente escolhe o serviço no link; a duração
-        reserva os horários seguintes na grade.
+        Nome, tempo estimado e preço. O cliente escolhe o serviço no link; a
+        duração reserva os horários seguintes na grade.
       </p>
 
       {services.length > 0 ? (
@@ -82,8 +86,11 @@ export default function ServicesCard({
             >
               <div>
                 <p className="text-sm text-zinc-100">{service.name}</p>
-                <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-zinc-500">
-                  {formatDurationMinutes(service.duration_minutes)}
+                <p className="mt-1.5">
+                  <ServiceMeta
+                    durationMinutes={service.duration_minutes}
+                    priceCents={service.price_cents}
+                  />
                 </p>
               </div>
               <form action={deleteAction}>
@@ -109,7 +116,11 @@ export default function ServicesCard({
         </p>
       )}
 
-      <form action={createAction} className="mt-6 grid gap-3 sm:grid-cols-3">
+      <form
+        ref={formRef}
+        action={createAction}
+        className="mt-6 grid gap-3 sm:grid-cols-2"
+      >
         <div className="sm:col-span-2">
           <Label htmlFor="service-name" className={authLabelClass}>
             Serviço
@@ -148,7 +159,25 @@ export default function ServicesCard({
             ))}
           </select>
         </div>
-        <div className="sm:col-span-3">
+        <div>
+          <Label htmlFor="service-price" className={authLabelClass}>
+            Preço
+          </Label>
+          <input type="hidden" name="price_cents" value={priceDigits} />
+          <Input
+            id="service-price"
+            inputMode="numeric"
+            required
+            placeholder="R$ 0,00"
+            value={formatPriceInputFromDigits(priceDigits)}
+            onChange={(event) =>
+              setPriceDigits(event.target.value.replace(/\D/g, "").slice(0, 8))
+            }
+            className={cn(authInputClass, "mt-1")}
+            disabled={createPending}
+          />
+        </div>
+        <div className="sm:col-span-2">
           <Button
             type="submit"
             className={cn(
