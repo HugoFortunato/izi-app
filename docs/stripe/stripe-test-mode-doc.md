@@ -16,7 +16,7 @@ O núcleo está alinhado com o padrão recomendado pela Stripe:
 
 - O app **não** cobra no cliente: o BFF Next.js cria a Checkout Session com a secret key.
 - O pagamento acontece no **Stripe Checkout hospedado** (test mode).
-- A Izi **só ativa o plano no webhook**, depois de validar a assinatura do evento — não no redirect de sucesso.
+- A Izi grava o plano no **webhook** e, em produção, também no retorno do Checkout (`/api/checkout/confirm`). O frontend só lê `subscriptions`. Fluxo depois do trial: [`pagamento-pos-trial.md`](./pagamento-pos-trial.md).
 
 Isso deve permanecer. Ativar no `success_url` seria a principal armadilha (o usuário volta antes do webhook, ou alguém forja a URL).
 
