@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useState, type ReactNode } from "react";
 import Image from "next/image";
 import { Instagram, MapPin, MessageCircle } from "lucide-react";
 
@@ -16,6 +18,12 @@ import type { PublicService } from "@/lib/services";
 import { ServiceMeta } from "@/components/service-meta";
 import { cn } from "@/lib/utils";
 import { privateCardClass } from "@/components/private/styles";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 function SectionTitle({ children }: { children: ReactNode }) {
   return (
@@ -52,7 +60,7 @@ function InfoCard({
       className={cn(
         "min-w-0",
         privateCardClass,
-        compact ? "flex gap-3 p-3" : featured ? "p-5 sm:p-6" : "p-3"
+        compact ? "flex gap-3 p-3" : featured ? "h-full p-5 sm:p-6" : "p-3"
       )}
     >
       {photoUrl ? (
@@ -62,7 +70,7 @@ function InfoCard({
             compact
               ? "h-[4.75rem] w-[5.5rem] shrink-0"
               : featured
-                ? "aspect-[16/9] min-h-[14rem] w-full"
+                ? "aspect-[16/9] min-h-[10rem] w-full xl:min-h-[12rem]"
                 : "aspect-[4/3] w-full"
           )}
         >
@@ -174,6 +182,82 @@ function ServiceList({
   );
 }
 
+const PREVIEW_QUOTES = 4;
+
+function QuoteCard({
+  item,
+  featured,
+  compact,
+  fullText = false,
+}: {
+  item: PublicTestimonial;
+  featured?: boolean;
+  compact?: boolean;
+  fullText?: boolean;
+}) {
+  return (
+    <li
+      className={cn(
+        "min-w-0",
+        privateCardClass,
+        compact ? "p-3" : featured ? "p-4" : "p-4"
+      )}
+    >
+      <blockquote
+        className={cn(
+          "relative italic",
+          compact
+            ? "text-sm leading-snug tracking-tight text-amber-50 [text-shadow:0_0_20px_rgba(251,191,36,0.16)]"
+            : featured
+              ? "pl-0.5 text-sm leading-snug tracking-tight text-amber-50 [text-shadow:0_0_20px_rgba(251,191,36,0.16)]"
+              : "text-base leading-relaxed text-zinc-200"
+        )}
+      >
+        <p>
+          <span
+            aria-hidden
+            className={cn(
+              (featured || compact) &&
+                "mr-0.5 align-top font-serif leading-none text-amber-200/50",
+              featured && !compact && "text-2xl",
+              compact && "text-xl"
+            )}
+          >
+            “
+          </span>
+          <span
+            className={cn(
+              "break-words",
+              !fullText && (compact ? "line-clamp-3" : "line-clamp-4")
+            )}
+          >
+            {item.content}
+          </span>
+          <span
+            aria-hidden
+            className={cn(
+              (featured || compact) &&
+                "ml-0.5 font-serif leading-none text-amber-200/50",
+              featured && !compact && "text-2xl",
+              compact && "text-xl"
+            )}
+          >
+            ”
+          </span>
+        </p>
+        <footer
+          className={cn(
+            "mt-2 font-mono uppercase tracking-[0.18em] text-zinc-500 not-italic",
+            featured && !compact ? "text-xs" : "text-[11px]"
+          )}
+        >
+          {item.author_name}
+        </footer>
+      </blockquote>
+    </li>
+  );
+}
+
 function QuoteList({
   quotes,
   featured,
@@ -183,78 +267,62 @@ function QuoteList({
   featured?: boolean;
   compact?: boolean;
 }) {
+  const [open, setOpen] = useState(false);
+
   if (quotes.length === 0) {
     return null;
   }
 
+  const preview = quotes.slice(0, PREVIEW_QUOTES);
+  const hasMore = quotes.length > PREVIEW_QUOTES;
+
   return (
-    <div className="min-w-0">
+    <div className="flex min-h-0 min-w-0 flex-col">
       <SectionTitle>Depoimentos</SectionTitle>
       <ul
         className={cn(
-          compact
-            ? "mt-2 grid grid-cols-2 gap-3"
-            : featured
-              ? "mt-4 grid grid-cols-3 gap-x-4 gap-y-5"
-              : "mt-3 grid grid-cols-2 gap-4 sm:grid-cols-3"
+          "grid grid-cols-2 content-start gap-3",
+          compact ? "mt-2" : featured ? "mt-4" : "mt-3"
         )}
       >
-        {quotes.map((item) => (
-          <li key={item.id} className="min-w-0">
-            <blockquote
-              className={cn(
-                "relative italic",
-                compact
-                  ? "text-sm leading-snug tracking-tight text-amber-50 [text-shadow:0_0_20px_rgba(251,191,36,0.16)]"
-                  : featured
-                    ? "pl-0.5 text-sm leading-snug tracking-tight text-amber-50 [text-shadow:0_0_20px_rgba(251,191,36,0.16)] xl:text-base"
-                    : "text-base leading-relaxed text-zinc-200"
-              )}
-            >
-              <p>
-                <span
-                  aria-hidden
-                  className={cn(
-                    (featured || compact) &&
-                      "mr-0.5 align-top font-serif leading-none text-amber-200/50",
-                    featured && !compact && "text-2xl xl:text-3xl",
-                    compact && "text-xl"
-                  )}
-                >
-                  “
-                </span>
-                <span
-                  className={cn(
-                    "break-words",
-                    compact ? "line-clamp-3" : "line-clamp-4"
-                  )}
-                >
-                  {item.content}
-                </span>
-                <span
-                  aria-hidden
-                  className={cn(
-                    (featured || compact) &&
-                      "ml-0.5 font-serif leading-none text-amber-200/50",
-                    featured && !compact && "text-2xl xl:text-3xl",
-                    compact && "text-xl"
-                  )}
-                >
-                  ”
-                </span>
-              </p>
-              <footer
-                className={cn(
-                  "mt-2 font-mono uppercase tracking-[0.18em] text-zinc-500 not-italic",
-                  featured && !compact ? "text-xs" : "text-[11px]"
-                )}
-              >
-                {item.author_name}
-              </footer>
-            </blockquote>
-          </li>
+        {preview.map((item) => (
+          <QuoteCard
+            key={item.id}
+            item={item}
+            featured={featured}
+            compact={compact}
+          />
         ))}
       </ul>
+      {hasMore ? (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="mt-auto self-end pt-3 font-mono text-xs text-zinc-500 transition-colors hover:text-zinc-200"
+        >
+          ver mais →
+        </button>
+      ) : null}
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-w-3xl">
+          <DialogHeader>
+            <DialogTitle className="font-medium tracking-tight">
+              Depoimentos
+            </DialogTitle>
+          </DialogHeader>
+          <ul className="grid grid-cols-1 gap-3 p-6 sm:grid-cols-2">
+            {quotes.map((item) => (
+              <QuoteCard
+                key={item.id}
+                item={item}
+                featured={featured}
+                compact={compact}
+                fullText
+              />
+            ))}
+          </ul>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -294,10 +362,10 @@ export default function PublicBusinessProfile({
       <section className={cn("space-y-6", className)}>
         <div
           className={cn(
-            "grid gap-5",
+            "grid items-stretch gap-5",
             hasInfo &&
               quotes.length > 0 &&
-              "grid-cols-[minmax(20rem,24rem)_minmax(0,1fr)] items-start"
+              "grid-cols-[minmax(14rem,16rem)_minmax(0,1fr)] xl:grid-cols-[minmax(16rem,18rem)_minmax(0,1fr)]"
           )}
         >
           {hasInfo ? (
@@ -320,18 +388,27 @@ export default function PublicBusinessProfile({
   if (variant === "compact") {
     return (
       <section className={cn("space-y-3", className)}>
-        {hasInfo ? (
-          <InfoCard
-            name={name}
-            photoUrl={photoUrl}
-            address={address}
-            instagram={instagram}
-            whatsappPhone={whatsappPhone}
-            compact
-          />
-        ) : null}
+        <div
+          className={cn(
+            "grid items-stretch gap-3",
+            hasInfo &&
+              quotes.length > 0 &&
+              "grid-cols-[minmax(0,11rem)_minmax(0,1fr)]"
+          )}
+        >
+          {hasInfo ? (
+            <InfoCard
+              name={name}
+              photoUrl={photoUrl}
+              address={address}
+              instagram={instagram}
+              whatsappPhone={whatsappPhone}
+              compact
+            />
+          ) : null}
+          <QuoteList quotes={quotes} compact />
+        </div>
         <ServiceList services={offered} compact />
-        <QuoteList quotes={quotes} compact />
       </section>
     );
   }
