@@ -16,6 +16,7 @@ import {
   startConflicts,
   type AppointmentBlock,
 } from "@/lib/slot-occupancy";
+import { APPOINTMENT_STATUS } from "@/lib/appointment-status";
 
 export type ScheduleState =
   | {
@@ -26,7 +27,7 @@ export type ScheduleState =
       /** Slot the appointment had before a reschedule, for the WhatsApp text. */
       previousDate?: string;
       previousTime?: string;
-      /** Only for cancellations: the row is gone, so the link comes from here. */
+      /** Client cancel via the manage link: row stays as canceled. */
       whatsappUrl?: string;
     }
   | { success?: false; error: string };
@@ -34,6 +35,22 @@ export type ScheduleState =
 function dayGrid(availableDays: unknown, date: string): string[] {
   const days = parseAvailableDays(availableDays);
   return days[formatAppointmentDayMonth(date)] ?? [];
+}
+
+type OccupancyRow = {
+  id?: unknown;
+  time?: unknown;
+  duration_minutes?: unknown;
+  service_id?: unknown;
+  status?: unknown;
+};
+
+function occupiesSlot(row: OccupancyRow): boolean {
+  if (row.status == null || row.status === "") {
+    return true;
+  }
+
+  return row.status === APPOINTMENT_STATUS.scheduled;
 }
 
 async function loadDayBlocks(
@@ -44,24 +61,36 @@ async function loadDayBlocks(
 ): Promise<AppointmentBlock[]> {
   const withDuration = await admin
     .from("appointments")
-    .select("id, time, duration_minutes, service_id")
+    .select("id, time, duration_minutes, service_id, status")
     .eq("professional_id", professionalId)
     .eq("date", date);
 
-  if (withDuration.error) {
-    const legacy = await admin
-      .from("appointments")
-      .select("id, time")
-      .eq("professional_id", professionalId)
-      .eq("date", date);
+  const withStatus = withDuration.error
+    ? await admin
+        .from("appointments")
+        .select("id, time, status")
+        .eq("professional_id", professionalId)
+        .eq("date", date)
+    : null;
 
-    return (legacy.data ?? [])
-      .filter((row) => !excludeId || String(row.id) !== String(excludeId))
-      .map((row) => ({ time: String(row.time), durationMinutes: null }));
-  }
+  const legacy =
+    withDuration.error && withStatus?.error
+      ? await admin
+          .from("appointments")
+          .select("id, time")
+          .eq("professional_id", professionalId)
+          .eq("date", date)
+      : null;
 
-  const rows = (withDuration.data ?? []).filter(
-    (row) => !excludeId || String(row.id) !== String(excludeId)
+  const source: OccupancyRow[] = !withDuration.error
+    ? (withDuration.data ?? [])
+    : withStatus && !withStatus.error
+      ? (withStatus.data ?? [])
+      : (legacy?.data ?? []);
+
+  const rows = source.filter(
+    (row) =>
+      occupiesSlot(row) && (!excludeId || String(row.id) !== String(excludeId))
   );
   const missingServiceIds = [
     ...new Set(
@@ -222,7 +251,9 @@ export async function doReschedule(
 
   const withDuration = await admin
     .from("appointments")
-    .select("id, professional_id, date, time, duration_minutes, service_id")
+    .select(
+      "id, professional_id, date, time, duration_minutes, service_id, status"
+    )
     .eq("id", appointmentId)
     .maybeSingle();
 
@@ -238,6 +269,13 @@ export async function doReschedule(
 
   if (!appointment || appointment.professional_id !== professional_id) {
     return { error: "Agendamento não encontrado." };
+  }
+
+  if (
+    "status" in appointment &&
+    appointment.status === APPOINTMENT_STATUS.canceled
+  ) {
+    return { error: "Este horário já foi cancelado." };
   }
 
   const durationMinutes = await resolveAppointmentDuration(
@@ -263,13 +301,19 @@ export async function doReschedule(
     return { error: "Horário indisponível. Por favor, escolha outro horário." };
   }
 
-  const { error } = await admin
+  const { data: updated, error } = await admin
     .from("appointments")
     .update({ date, time, reminder_sent_at: null })
-    .eq("id", appointmentId);
+    .eq("id", appointmentId)
+    .eq("status", APPOINTMENT_STATUS.scheduled)
+    .select("id");
 
   if (error) {
     return { error: "Não foi possível reagendar. Tente novamente." };
+  }
+
+  if (!updated?.length) {
+    return { error: "Este horário já foi cancelado." };
   }
 
   revalidatePath("/appointments");
@@ -299,7 +343,7 @@ export async function doCancelAppointment(
 
   const { data: appointment } = await admin
     .from("appointments")
-    .select("id, professional_id, client_name, date, time")
+    .select("id, professional_id, client_name, date, time, status")
     .eq("id", appointmentId)
     .maybeSingle();
 
@@ -307,20 +351,30 @@ export async function doCancelAppointment(
     return { error: "Agendamento não encontrado." };
   }
 
-  const { error } = await admin
+  if (appointment.status === APPOINTMENT_STATUS.canceled) {
+    return { error: "Este horário já foi cancelado." };
+  }
+
+  const { data: canceledRows, error } = await admin
     .from("appointments")
-    .delete()
+    .update({
+      status: APPOINTMENT_STATUS.canceled,
+      canceled_at: new Date().toISOString(),
+    })
     .eq("id", appointmentId)
-    .eq("professional_id", professional_id);
+    .eq("professional_id", professional_id)
+    .eq("status", APPOINTMENT_STATUS.scheduled)
+    .select("id");
 
   if (error) {
     return { error: "Não foi possível cancelar. Tente novamente." };
   }
 
-  // Sem revalidatePath aqui: ele invalida o router cache e faz o Next recarregar
-  // a própria rota ?gestao=<id>, que já não acha o agendamento e troca a tela de
-  // sucesso pelo "não encontrado", derrubando o handoff do WhatsApp. As telas do
-  // profissional são dinâmicas e buscam do banco a cada request.
+  if (!canceledRows?.length) {
+    return { error: "Este horário já foi cancelado." };
+  }
+
+  // Sem revalidatePath aqui: invalida o cache e recarrega ?gestao=<id>.
   const { data: professional } = await admin
     .from("professionals")
     .select("user_id")

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { APPOINTMENT_STATUS } from "@/lib/appointment-status";
 import { createClient } from "@/utils/supabase/server";
 import { parsePriceToCents } from "@/lib/services";
 import { APPOINTMENT_DURATION_OPTIONS } from "@/lib/time-slots";
@@ -52,6 +53,7 @@ export const updatedNextAppointment = async (professionalId: string) => {
     .from("appointments")
     .select("*")
     .eq("professional_id", professional.id)
+    .eq("status", APPOINTMENT_STATUS.scheduled)
     .order("date", { ascending: true })
     .order("time", { ascending: true })
     .limit(1);

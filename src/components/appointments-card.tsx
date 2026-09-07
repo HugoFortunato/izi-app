@@ -10,7 +10,12 @@ import { format, parseISO } from "date-fns";
 import { Trash2 } from "lucide-react";
 
 import { createClient } from "@/utils/supabase/client";
-import { toIsoDateString } from "@/lib/calendar-dates";
+import { isoDateMonthDaySuffix, toIsoDateString } from "@/lib/calendar-dates";
+import {
+  APPOINTMENT_STATUS,
+  type AppointmentListFilter,
+} from "@/lib/appointment-status";
+import { findOwnProfessionalId } from "@/lib/own-professional";
 
 import { Card, CardContent } from "./ui/card";
 import EditAppointmentCard from "./edit-appointment-card";
@@ -24,6 +29,7 @@ interface Appointment {
   time: string;
   professional_id: string;
   reason?: string;
+  status?: string;
 }
 
 export interface AppointmentsCardRef {
@@ -45,13 +51,65 @@ function formatPhone(phone: string): string {
   return phone;
 }
 
+function matchesListFilter(
+  row: Appointment,
+  listFilter: AppointmentListFilter
+): boolean {
+  const status = row.status || APPOINTMENT_STATUS.scheduled;
+
+  return status === listFilter;
+}
+
+async function loadAppointmentsForDay(
+  supabase: ReturnType<typeof createClient>,
+  professionalId: string,
+  date: string,
+  listFilter: AppointmentListFilter,
+  order: "asc" | "desc"
+): Promise<Appointment[]> {
+  const suffix = isoDateMonthDaySuffix(date);
+
+  let query = supabase
+    .from("appointments")
+    .select("*")
+    .eq("professional_id", professionalId);
+
+  query = suffix ? query.like("date", `%${suffix}`) : query.eq("date", date);
+
+  let { data, error } = await query.order("time", {
+    ascending: order === "asc",
+  });
+
+  if (error && suffix) {
+    const exact = await supabase
+      .from("appointments")
+      .select("*")
+      .eq("professional_id", professionalId)
+      .eq("date", date)
+      .order("time", { ascending: order === "asc" });
+
+    data = exact.data;
+    error = exact.error;
+  }
+
+  if (error) {
+    console.error("Erro ao carregar agendamentos:", error.message);
+    return [];
+  }
+
+  return ((data ?? []) as Appointment[]).filter((row) =>
+    matchesListFilter(row, listFilter)
+  );
+}
+
 const AppointmentsCard = forwardRef<
   AppointmentsCardRef,
   {
     order: "asc" | "desc";
     currentDate: string | undefined;
+    listFilter: AppointmentListFilter;
   }
->(function AppointmentsCard({ order, currentDate }, ref) {
+>(function AppointmentsCard({ order, currentDate, listFilter }, ref) {
   const supabase = createClient();
 
   const [loading, setLoading] = useState(true);
@@ -63,26 +121,33 @@ const AppointmentsCard = forwardRef<
     setLoading(true);
 
     try {
-      const { data } = await supabase.auth.getUser();
+      const { data: auth } = await supabase.auth.getUser();
 
-      const name = data?.user?.user_metadata?.username;
+      if (!auth.user) {
+        setAppointments([]);
+        return;
+      }
 
-      const { data: userInfo } = await supabase
-        .from("professionals")
-        .select("id")
-        .eq("name", name)
-        .single();
+      const professionalId = await findOwnProfessionalId(supabase, auth.user);
 
-      const { data: appointmentsData } = await supabase
-        .from("appointments")
-        .select("*")
-        .eq("professional_id", userInfo?.id)
-        .eq("date", currentDate ?? today)
-        .order("time", { ascending: order === "asc" });
+      if (!professionalId) {
+        setAppointments([]);
+        return;
+      }
 
-      setAppointments(appointmentsData || []);
+      const date = currentDate ?? today;
+      const rows = await loadAppointmentsForDay(
+        supabase,
+        professionalId,
+        date,
+        listFilter,
+        order
+      );
+
+      setAppointments(rows);
     } catch (error) {
       console.error("Erro ao carregar agendamentos:", error);
+      setAppointments([]);
     } finally {
       setLoading(false);
     }
@@ -144,7 +209,7 @@ const AppointmentsCard = forwardRef<
     fetchAppointments();
 
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [order, currentDate]);
+  }, [order, currentDate, listFilter]);
 
   if (loading) {
     return (
@@ -163,7 +228,11 @@ const AppointmentsCard = forwardRef<
     return (
       <div className="text-center py-12">
         <h3 className="mb-2 text-lg tracking-tight text-zinc-100">
-          Nenhum agendamento encontrado
+          Nenhum{" "}
+          {listFilter === APPOINTMENT_STATUS.canceled
+            ? "cancelado"
+            : "agendamento"}{" "}
+          encontrado
         </h3>
       </div>
     );
@@ -171,12 +240,26 @@ const AppointmentsCard = forwardRef<
 
   return (
     <div className="space-y-4">
-      {appointments
-        ?.filter(
-          (appointment) =>
-            !isAppointmentPast(appointment.date, appointment.time)
-        )
-        .map((appointment) => (
+      {appointments.map((appointment) => {
+        const canceled = appointment.status === APPOINTMENT_STATUS.canceled;
+        const past = isAppointmentPast(appointment.date, appointment.time);
+        const badge = canceled
+          ? {
+              label: "Cancelado",
+              className: "border-red-400/20 bg-red-400/10 text-red-200",
+            }
+          : past
+            ? {
+                label: "Realizado",
+                className: "border-zinc-500/30 bg-white/5 text-zinc-400",
+              }
+            : {
+                label: "Agendado",
+                className:
+                  "border-emerald-400/20 bg-emerald-400/10 text-emerald-200",
+              };
+
+        return (
           <Card
             key={appointment.id}
             className={`w-full rounded-2xl border border-white/10 bg-white/[0.03] shadow-none transition-colors hover:border-white/20`}
@@ -188,15 +271,19 @@ const AppointmentsCard = forwardRef<
                     <h3 className="text-base font-medium tracking-tight text-zinc-100 sm:text-lg">
                       {appointment.client_name}
                     </h3>
-                    <span className="inline-flex items-center rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2.5 py-0.5 font-mono text-xs text-emerald-200">
-                      Agendado
+                    <span
+                      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-xs ${badge.className}`}
+                    >
+                      {badge.label}
                     </span>
-                    <div className="ml-auto sm:hidden">
-                      <Trash2
-                        className="h-5 w-5 cursor-pointer text-red-400 hover:text-red-300"
-                        onClick={() => deleteAppointment(appointment.id)}
-                      />
-                    </div>
+                    {!canceled ? (
+                      <div className="ml-auto sm:hidden">
+                        <Trash2
+                          className="h-5 w-5 cursor-pointer text-red-400 hover:text-red-300"
+                          onClick={() => deleteAppointment(appointment.id)}
+                        />
+                      </div>
+                    ) : null}
                   </div>
 
                   <div className="flex flex-col gap-3 text-sm text-zinc-400 sm:flex-row sm:flex-wrap sm:gap-6">
@@ -234,10 +321,16 @@ const AppointmentsCard = forwardRef<
                         />
                       </svg>
 
-                      <EditAppointmentCard
-                        appointment={appointment}
-                        onUpdate={fetchAppointments}
-                      />
+                      {canceled || past ? (
+                        <span className="font-mono text-sm text-zinc-300">
+                          {appointment.time.slice(0, 5)}
+                        </span>
+                      ) : (
+                        <EditAppointmentCard
+                          appointment={appointment}
+                          onUpdate={fetchAppointments}
+                        />
+                      )}
                     </div>
 
                     {appointment.reason && (
@@ -284,16 +377,19 @@ const AppointmentsCard = forwardRef<
                   </div>
                 </div>
 
-                <div className="hidden sm:block">
-                  <Trash2
-                    className="h-5 w-5 flex-shrink-0 cursor-pointer text-red-400 hover:text-red-300"
-                    onClick={() => deleteAppointment(appointment.id)}
-                  />
-                </div>
+                {!canceled ? (
+                  <div className="hidden sm:block">
+                    <Trash2
+                      className="h-5 w-5 flex-shrink-0 cursor-pointer text-red-400 hover:text-red-300"
+                      onClick={() => deleteAppointment(appointment.id)}
+                    />
+                  </div>
+                ) : null}
               </div>
             </CardContent>
           </Card>
-        ))}
+        );
+      })}
     </div>
   );
 });

@@ -17,6 +17,7 @@ import {
 } from "./ui/dialog";
 import { deleteAppointmentsByDate } from "@/app/(private)/appointments/actions";
 import { toIsoDateString } from "@/lib/calendar-dates";
+import { APPOINTMENT_STATUS } from "@/lib/appointment-status";
 import { privateCalendarClassNames } from "@/components/private/styles";
 import { cn } from "@/lib/utils";
 import { authPrimaryButtonClass } from "@/components/auth/styles";
@@ -28,6 +29,7 @@ interface Appointment {
   date: string;
   time: string;
   professional_id: string;
+  status?: string;
 }
 
 interface AppointmentsContentProps {
@@ -76,7 +78,10 @@ export default function AppointmentsContent({
     router.push("/dashboard");
   };
 
-  const count = appointments?.length ?? 0;
+  const scheduledCount = (appointments ?? []).filter(
+    (appointment) => appointment.status !== APPOINTMENT_STATUS.canceled
+  ).length;
+  const hasAny = (appointments?.length ?? 0) > 0;
 
   const toolbarActions = (
     <>
@@ -154,13 +159,15 @@ export default function AppointmentsContent({
           Meus agendamentos
         </h1>
         <p className="mt-2 text-zinc-400">
-          {count === 0
-            ? "Ainda não há horários marcados."
-            : `${count} compromisso${count === 1 ? "" : "s"} na agenda.`}
+          {scheduledCount === 0
+            ? hasAny
+              ? "Nenhum horário marcado. Os cancelados continuam no histórico."
+              : "Ainda não há horários marcados."
+            : `${scheduledCount} compromisso${scheduledCount === 1 ? "" : "s"} na agenda.`}
         </p>
       </div>
 
-      {count > 0 ? (
+      {hasAny ? (
         <AppointmentsWrapper
           onDateSelect={handleDateSelect}
           currentDate={selectedDate}

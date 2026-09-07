@@ -2,13 +2,12 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { format, parseISO } from "date-fns";
 
+import { APPOINTMENT_STATUS } from "@/lib/appointment-status";
 import { createClient } from "@/utils/supabase/server";
 import ScheduleLink from "@/components/schedule-link";
 import SettingsCard from "@/components/settings-card";
 import EditScheduleDialog from "@/components/edit-schedule-dialog";
-import DashboardShortcuts, {
-  ProfileShortcutCard,
-} from "@/components/dashboard-shortcuts";
+import DashboardShortcuts from "@/components/dashboard-shortcuts";
 import {
   privateCardClass,
   privateKickerClass,
@@ -49,6 +48,7 @@ export default async function Dashboard({
     .from("appointments")
     .select("*")
     .eq("professional_id", professional?.id)
+    .eq("status", APPOINTMENT_STATUS.scheduled)
     .or(`date.gt.${today},and(date.eq.${today},time.gte.${currentTime})`)
     .order("date", { ascending: true })
     .order("time", { ascending: true })
@@ -149,10 +149,7 @@ export default async function Dashboard({
         <div className="space-y-6">
           <ServicesCard services={services} />
           {!professional || !hasAvailableDays ? (
-            <>
-              <SettingsCard canConfigure={canConfigure} />
-              <ProfileShortcutCard />
-            </>
+            <SettingsCard canConfigure={canConfigure} />
           ) : (
             <>
               <Link

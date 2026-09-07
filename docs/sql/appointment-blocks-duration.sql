@@ -1,4 +1,5 @@
 -- Duração do bloco: appointments.duration_minutes, senão a do serviço.
+-- Requer docs/sql/appointments-status.sql (coluna status) ANTES deste script.
 -- No SQL Editor: rode o script INTEIRO.
 
 DROP FUNCTION IF EXISTS public.get_appointment_blocks(uuid, text);
@@ -19,7 +20,8 @@ AS $$
   FROM public.appointments a
   LEFT JOIN public.services s ON s.id = a.service_id
   WHERE a.professional_id = p_professional_id
-    AND a.date::text = p_date;
+    AND a.date::text = p_date
+    AND a.status = 'scheduled';
 $$;
 
 REVOKE ALL ON FUNCTION public.get_appointment_blocks(uuid, text) FROM PUBLIC;

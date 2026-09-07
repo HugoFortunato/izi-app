@@ -1,4 +1,5 @@
 -- RLS: professionals + appointments
+-- Requer docs/sql/appointments-status.sql (coluna status) ANTES deste script.
 -- Rodar no SQL Editor do Supabase ANTES (ou junto) do deploy do código.
 --
 -- Anon key no browser NÃO lê as tabelas. Só executa RPCs filtradas:
@@ -44,7 +45,8 @@ AS $$
   SELECT a.time::text
   FROM public.appointments a
   WHERE a.professional_id = p_professional_id
-    AND a.date::text = p_date;
+    AND a.date::text = p_date
+    AND a.status = 'scheduled';
 $$;
 
 REVOKE ALL ON FUNCTION public.get_public_professional(uuid) FROM PUBLIC;

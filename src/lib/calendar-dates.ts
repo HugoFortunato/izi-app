@@ -28,6 +28,15 @@ export function toIsoDateString(date: Date = new Date()): string {
   return format(normalizeCalendarDate(date), "yyyy-MM-dd");
 }
 
+/** `-MM-dd` suffix so 01/09 matches 2026-09-01 and 2028-09-01. */
+export function isoDateMonthDaySuffix(isoDate: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) {
+    return null;
+  }
+
+  return isoDate.slice(4);
+}
+
 export function getBusinessDaysInRange(
   startDate?: Date,
   endDate?: Date

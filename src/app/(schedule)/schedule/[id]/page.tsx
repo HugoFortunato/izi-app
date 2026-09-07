@@ -11,11 +11,31 @@ import {
 import { getProfessionalOwnerPhone } from "@/lib/professional-phone";
 import { resolveAppointmentDuration } from "@/lib/appointment-duration";
 import { toWhatsAppPhoneDigits } from "@/lib/whatsapp-messages";
+import { APPOINTMENT_STATUS } from "@/lib/appointment-status";
 import { createAdminClient } from "@/utils/supabase/admin";
 
 interface PageProps {
   params: Promise<{ id: string }>;
   searchParams: Promise<{ gestao?: string; reagendar?: string }>;
+}
+
+function AppointmentUnavailable() {
+  return (
+    <div className="flex min-h-dvh items-center justify-center px-4">
+      <div className="max-w-md text-center">
+        <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-zinc-500">
+          agenda · gestão
+        </p>
+        <h1 className="mt-4 text-3xl font-medium tracking-tight text-zinc-100">
+          Agendamento não encontrado.
+        </h1>
+        <p className="mt-3 text-zinc-400">
+          Ele pode já ter sido cancelado. Confira o código no WhatsApp ou peça
+          um novo link ao profissional.
+        </p>
+      </div>
+    </div>
+  );
 }
 
 export async function generateMetadata({
@@ -106,28 +126,13 @@ export default async function SchedulePage({
   if (gestao) {
     const { data: appointment } = await admin
       .from("appointments")
-      .select("id, duration_minutes, service_id")
+      .select("id, duration_minutes, service_id, status")
       .eq("id", gestao)
       .eq("professional_id", id)
       .maybeSingle();
 
-    if (!appointment) {
-      return (
-        <div className="flex min-h-dvh items-center justify-center px-4">
-          <div className="max-w-md text-center">
-            <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-zinc-500">
-              agenda · gestão
-            </p>
-            <h1 className="mt-4 text-3xl font-medium tracking-tight text-zinc-100">
-              Agendamento não encontrado.
-            </h1>
-            <p className="mt-3 text-zinc-400">
-              Ele pode já ter sido cancelado. Confira o código no WhatsApp ou
-              peça um novo link ao profissional.
-            </p>
-          </div>
-        </div>
-      );
+    if (!appointment || appointment.status === APPOINTMENT_STATUS.canceled) {
+      return <AppointmentUnavailable />;
     }
 
     return (
@@ -147,19 +152,25 @@ export default async function SchedulePage({
   }
 
   let rescheduleDurationMinutes: number | null = null;
+  let rescheduleId = "";
 
   if (reagendar) {
     const { data: appointment } = await admin
       .from("appointments")
-      .select("duration_minutes, service_id")
+      .select("duration_minutes, service_id, status")
       .eq("id", reagendar)
       .eq("professional_id", id)
       .maybeSingle();
 
+    if (!appointment || appointment.status === APPOINTMENT_STATUS.canceled) {
+      return <AppointmentUnavailable />;
+    }
+
+    rescheduleId = reagendar;
     rescheduleDurationMinutes = await resolveAppointmentDuration(
       admin,
-      appointment?.duration_minutes,
-      appointment?.service_id
+      appointment.duration_minutes,
+      appointment.service_id
     );
   }
 
@@ -167,8 +178,8 @@ export default async function SchedulePage({
     <ScheduleForm
       professionalId={id}
       professionalData={professionalData}
-      mode={reagendar ? "reschedule" : "create"}
-      initialAppointmentId={reagendar ?? ""}
+      mode={rescheduleId ? "reschedule" : "create"}
+      initialAppointmentId={rescheduleId}
       services={services}
       testimonials={testimonials}
       rescheduleDurationMinutes={rescheduleDurationMinutes}

@@ -1,3 +1,4 @@
+import { APPOINTMENT_STATUS } from "@/lib/appointment-status";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { sendPushNotification } from "@/lib/web-push";
 
@@ -34,6 +35,7 @@ export async function sendDueAppointmentReminders() {
       "id, professional_id, client_name, date, time, reason, reminder_sent_at"
     )
     .in("date", [today, tomorrow])
+    .eq("status", APPOINTMENT_STATUS.scheduled)
     .is("reminder_sent_at", null);
 
   if (error) {

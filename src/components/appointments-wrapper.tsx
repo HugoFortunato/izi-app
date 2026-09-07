@@ -18,6 +18,11 @@ import {
 import VoiceCommandButton from "@/components/voice-command-button";
 import { VoiceCommand } from "@/hooks/use-voice-commands";
 import { privateCalendarClassNames } from "@/components/private/styles";
+import {
+  APPOINTMENT_STATUS,
+  type AppointmentListFilter,
+} from "@/lib/appointment-status";
+import { cn } from "@/lib/utils";
 
 export default function AppointmentsWrapper({
   onDateSelect,
@@ -31,6 +36,9 @@ export default function AppointmentsWrapper({
   const [order, setOrder] = useState<"asc" | "desc">("asc");
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
+  const [listFilter, setListFilter] = useState<AppointmentListFilter>(
+    APPOINTMENT_STATUS.scheduled
+  );
   const appointmentsCardRef = useRef<AppointmentsCardRef>(null);
 
   function isValidDate(date: Date | undefined) {
@@ -88,17 +96,8 @@ export default function AppointmentsWrapper({
           locale: ptBR,
         });
         if (isValidDate(parsed)) {
-          // Se não tiver ano, usar o ano atual
           if (!lowerDate.includes("/20") && !lowerDate.includes("/19")) {
             parsed.setFullYear(today.getFullYear());
-          }
-          // Se a data for no passado e não tiver ano especificado, assumir próximo ano
-          if (
-            parsed < today &&
-            !lowerDate.includes("/20") &&
-            !lowerDate.includes("/19")
-          ) {
-            parsed.setFullYear(today.getFullYear() + 1);
           }
 
           return parsed;
@@ -133,9 +132,6 @@ export default function AppointmentsWrapper({
           if (lowerDate.includes(monthName)) {
             const year = today.getFullYear();
             const date = new Date(year, monthIndex, day);
-            if (date < today) {
-              date.setFullYear(year + 1);
-            }
             return date;
           }
         }
@@ -144,12 +140,6 @@ export default function AppointmentsWrapper({
         const currentMonth = today.getMonth();
         const currentYear = today.getFullYear();
         const date = new Date(currentYear, currentMonth, day);
-        if (date < today) {
-          date.setMonth(currentMonth + 1);
-          if (date < today) {
-            date.setFullYear(currentYear + 1);
-          }
-        }
         return date;
       }
     }
@@ -198,7 +188,7 @@ export default function AppointmentsWrapper({
     }
 
     if (command.action === "desconhecido") {
-      toast.error("Não entendi. Tente “hoje”, “amanhã” ou “limpar”.");
+      toast.error("Não entendi. Tente “hoje”, “ontem”, “amanhã” ou “limpar”.");
     }
   };
 
@@ -228,7 +218,6 @@ export default function AppointmentsWrapper({
                 align="start"
               >
                 <Calendar
-                  fromDate={new Date()}
                   selected={selectedDate}
                   onSelect={handleDateSelect}
                   initialFocus
@@ -249,14 +238,41 @@ export default function AppointmentsWrapper({
             >
               <ArrowUpDown className="h-5 w-5" />
             </button>
+
+            <div className="flex h-10 items-center rounded-full border border-white/15 p-1">
+              <button
+                type="button"
+                onClick={() => setListFilter(APPOINTMENT_STATUS.scheduled)}
+                className={cn(
+                  "rounded-full px-3 py-1 text-xs font-medium transition-colors",
+                  listFilter === APPOINTMENT_STATUS.scheduled
+                    ? "bg-zinc-100 text-zinc-950"
+                    : "text-zinc-400 hover:text-zinc-100"
+                )}
+              >
+                Agendados
+              </button>
+              <button
+                type="button"
+                onClick={() => setListFilter(APPOINTMENT_STATUS.canceled)}
+                className={cn(
+                  "rounded-full px-3 py-1 text-xs font-medium transition-colors",
+                  listFilter === APPOINTMENT_STATUS.canceled
+                    ? "bg-zinc-100 text-zinc-950"
+                    : "text-zinc-400 hover:text-zinc-100"
+                )}
+              >
+                Cancelados
+              </button>
+            </div>
           </div>
           {actions ? (
             <div className="flex flex-wrap items-center gap-2">{actions}</div>
           ) : null}
         </div>
         <p className="text-xs text-zinc-500">
-          Comandos de voz suportados: “hoje”, “amanhã”, “ir para 3 de setembro”
-          ou “limpar”. Você pode usar o comando de voz para selecionar a data.
+          Comandos de voz: “hoje”, “ontem”, “amanhã”, “ir para 3 de setembro” ou
+          “limpar”.
         </p>
       </div>
 
@@ -264,6 +280,7 @@ export default function AppointmentsWrapper({
         order={order}
         ref={appointmentsCardRef}
         currentDate={currentDate}
+        listFilter={listFilter}
       />
     </>
   );

@@ -2,6 +2,7 @@
 
 import { createClient } from "@/utils/supabase/server";
 import { revalidatePath } from "next/cache";
+import { APPOINTMENT_STATUS } from "@/lib/appointment-status";
 
 export type UpdateAppointmentState =
   | { success: true; error?: undefined }
@@ -33,7 +34,7 @@ export async function updateAppointment(
 
   const { data: appointment, error: fetchError } = await supabase
     .from("appointments")
-    .select("professional_id")
+    .select("professional_id, status")
     .eq("id", appointmentId)
     .single();
 
@@ -51,10 +52,15 @@ export async function updateAppointment(
     return { error: "Você não tem permissão para editar este agendamento" };
   }
 
+  if (appointment.status === APPOINTMENT_STATUS.canceled) {
+    return { error: "Este horário já foi cancelado." };
+  }
+
   const { error: updateError } = await supabase
     .from("appointments")
     .update({ time: newTime })
-    .eq("id", appointmentId);
+    .eq("id", appointmentId)
+    .eq("status", APPOINTMENT_STATUS.scheduled);
 
   if (updateError) {
     return { error: "Erro ao atualizar agendamento. Tente novamente." };
