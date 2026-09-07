@@ -34,6 +34,8 @@ import {
   minutesToTime,
   timeToMinutes,
 } from "@/lib/time-slots";
+import { isUpcomingDayKey, sortDayKeys } from "@/lib/calendar-dates";
+import ScheduleDayCalendar from "@/components/schedule-day-calendar";
 import {
   asDurationMinutes,
   canStartServiceAt,
@@ -86,16 +88,6 @@ export default function ScheduleForm({
   const hasServices = services.length > 0;
   const showServiceStep = hasServices && !isReschedule;
 
-  const weekDays = [
-    "Domingo",
-    "Segunda-feira",
-    "Terça-feira",
-    "Quarta-feira",
-    "Quinta-feira",
-    "Sexta-feira",
-    "Sábado",
-  ];
-
   const phoneMask = usePhoneMask("");
   const supabase = createClient();
 
@@ -127,60 +119,6 @@ export default function ScheduleForm({
       : (selectedService?.duration_minutes ?? null)
   );
   const serviceReady = !showServiceStep || Boolean(selectedServiceId);
-
-  const getDateLabels = (day: string) => {
-    const dayNumber = day.split("/")[0];
-    const monthNumber = Number(day.split("/")[1]) - 1;
-
-    const now = new Date();
-    const currentMonth = now.getMonth();
-    const currentYear = now.getFullYear();
-
-    if (Number(monthNumber) > currentMonth) {
-      const dayOfWeek =
-        weekDays[
-          new Date(currentYear, currentMonth + 1, Number(dayNumber)).getDay()
-        ];
-
-      return dayOfWeek;
-    } else {
-      const dayOfWeek =
-        weekDays[
-          new Date(currentYear, currentMonth, Number(dayNumber)).getDay()
-        ];
-
-      return dayOfWeek;
-    }
-  };
-
-  const isFutureOrTodayDate = (day: string) => {
-    const [dayNumber, monthNumber] = day.split("/").map(Number);
-
-    const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-
-    const currentYear = now.getFullYear();
-    const currentMonth = now.getMonth();
-
-    if (monthNumber - 1 > currentMonth) {
-      return true;
-    }
-
-    if (monthNumber - 1 === currentMonth) {
-      const dateToCheck = new Date(currentYear, monthNumber - 1, dayNumber);
-      return dateToCheck >= today;
-    }
-
-    if (
-      monthNumber - 1 < currentMonth &&
-      currentMonth >= 10 &&
-      monthNumber <= 3
-    ) {
-      return true;
-    }
-
-    return false;
-  };
 
   const fetchOccupiedTimes = async (date: string) => {
     try {
@@ -335,9 +273,11 @@ export default function ScheduleForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state?.success]);
 
-  const availableDates = Object.keys(
-    professionalData?.available_days ?? {}
-  ).filter((day) => isFutureOrTodayDate(day));
+  const availableDates = sortDayKeys(
+    Object.keys(professionalData?.available_days ?? {}).filter((day) =>
+      isUpcomingDayKey(day)
+    )
+  );
 
   const dayGrid = (
     professionalData?.available_days?.[form.selectedWeekday as Weekday] || []
@@ -570,30 +510,19 @@ export default function ScheduleForm({
             <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-zinc-500">
               {dayStep} · dia
             </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {availableDates.map((day) => (
-                <Button
-                  id="date"
-                  name="date"
-                  key={day}
-                  type="button"
-                  size="sm"
-                  className={chipClass(form.selectedWeekday === day)}
-                  onClick={() => {
-                    const formattedDate = `${new Date().getFullYear()}-${day.split("/")[1].padStart(2, "0")}-${day.split("/")[0].padStart(2, "0")}`;
-                    setForm((prev) => ({
-                      ...prev,
-                      selectedWeekday: day,
-                      selectedTime: "",
-                      selectedDate: formattedDate,
-                    }));
-                    fetchOccupiedTimes(formattedDate);
-                  }}
-                >
-                  {day} · {getDateLabels(day)}
-                </Button>
-              ))}
-            </div>
+            <ScheduleDayCalendar
+              dayKeys={availableDates}
+              selectedKey={form.selectedWeekday}
+              onSelect={(day, isoDate) => {
+                setForm((prev) => ({
+                  ...prev,
+                  selectedWeekday: day,
+                  selectedTime: "",
+                  selectedDate: isoDate,
+                }));
+                fetchOccupiedTimes(isoDate);
+              }}
+            />
           </section>
         )}
 
