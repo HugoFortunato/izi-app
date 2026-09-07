@@ -281,8 +281,12 @@ function QuoteList({
       <SectionTitle>Depoimentos</SectionTitle>
       <ul
         className={cn(
-          "grid grid-cols-2 content-start gap-3",
-          compact ? "mt-2" : featured ? "mt-4" : "mt-3"
+          "grid content-start gap-3",
+          compact
+            ? "mt-2 grid-cols-1"
+            : featured
+              ? "mt-4 grid-cols-2"
+              : "mt-3 grid-cols-2"
         )}
       >
         {preview.map((item) => (
@@ -388,26 +392,17 @@ export default function PublicBusinessProfile({
   if (variant === "compact") {
     return (
       <section className={cn("space-y-3", className)}>
-        <div
-          className={cn(
-            "grid items-stretch gap-3",
-            hasInfo &&
-              quotes.length > 0 &&
-              "grid-cols-[minmax(0,11rem)_minmax(0,1fr)]"
-          )}
-        >
-          {hasInfo ? (
-            <InfoCard
-              name={name}
-              photoUrl={photoUrl}
-              address={address}
-              instagram={instagram}
-              whatsappPhone={whatsappPhone}
-              compact
-            />
-          ) : null}
-          <QuoteList quotes={quotes} compact />
-        </div>
+        {hasInfo ? (
+          <InfoCard
+            name={name}
+            photoUrl={photoUrl}
+            address={address}
+            instagram={instagram}
+            whatsappPhone={whatsappPhone}
+            compact
+          />
+        ) : null}
+        <QuoteList quotes={quotes} compact />
         <ServiceList services={offered} compact />
       </section>
     );
