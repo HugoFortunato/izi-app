@@ -11,11 +11,11 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import ChangePasswordForm from "@/components/change-password-form";
 import PushAlertsPanel from "@/components/push-alerts-panel";
+import PhoneInput from "@/components/phone-input";
 import {
   updateAccountProfile,
   type AccountFormState,
 } from "@/app/(private)/account/actions";
-import { usePhoneMask } from "@/hooks/usePhoneMask";
 import { cn } from "@/lib/utils";
 import {
   authInputClass,
@@ -161,7 +161,6 @@ function ProfilePanel({
   initialEmail: string;
   initialPhone: string;
 }) {
-  const mask = usePhoneMask(initialPhone);
   const [state, formAction, isPending] = useActionState(
     updateAccountProfile,
     profileInitial
@@ -211,22 +210,19 @@ function ProfilePanel({
           <Label htmlFor="account-phone" className={authLabelClass}>
             Número
           </Label>
-          <Input
+          <PhoneInput
             id="account-phone"
             name="phone"
-            type="tel"
             required
-            maxLength={15}
-            value={mask.value}
-            onChange={(e) => mask.handleChange(e.target.value)}
-            className={authInputClass}
-            placeholder="(11) 99999-9999"
+            defaultValue={initialPhone}
+            error={state.phoneError}
             disabled={isPending}
+            className={authInputClass}
           />
         </div>
       </div>
 
-      {state.error && (
+      {state.error && state.error !== state.phoneError && (
         <p className="font-mono text-sm text-red-200">{state.error}</p>
       )}
 

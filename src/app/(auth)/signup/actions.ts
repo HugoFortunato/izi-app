@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 import { SignUpState } from "@/types/initialState";
 import { authErrorMessage } from "@/lib/auth-messages";
+import { persistPhoneDigits, phoneFieldError } from "@/lib/phone";
 
 export async function signup(
   _prevState: SignUpState,
@@ -13,25 +14,28 @@ export async function signup(
   const supabase = await createClient();
 
   const email = String(formData.get("email") ?? "").trim();
-  const phone = String(formData.get("phone") ?? "").trim();
   const userName = String(formData.get("username") ?? "").trim();
   const password = String(formData.get("password") ?? "");
+  const iso = String(formData.get("phone_country") ?? "BR");
+  const raw = String(formData.get("phone") ?? "");
+  const phoneError = phoneFieldError(raw, iso, true);
+  const phone = persistPhoneDigits(raw, iso);
 
-  const phoneDigits = phone.replace(/\D/g, "");
-
-  if (!email || !phoneDigits || !userName || !password) {
+  if (!email || !userName || !password) {
     return {
       success: false,
       message: null,
       error: "Preencha todos os campos.",
+      phoneError: phoneError ?? null,
     };
   }
 
-  if (phoneDigits.length < 10 || phoneDigits.length > 11) {
+  if (phoneError) {
     return {
       success: false,
       message: null,
-      error: "Informe um celular válido com DDD.",
+      error: phoneError,
+      phoneError,
     };
   }
 
@@ -41,7 +45,7 @@ export async function signup(
     options: {
       data: {
         username: userName,
-        phone: phoneDigits,
+        phone,
       },
     },
   });

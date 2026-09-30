@@ -1,44 +1,59 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useCallback, useState } from "react";
+import {
+  formatNational,
+  nationalDigits,
+  parseStoredPhone,
+  persistPhoneDigits,
+  toDigits,
+} from "@/lib/phone";
+import { DEFAULT_PHONE_COUNTRY_ISO } from "@/lib/phone-countries";
 
 export function usePhoneMask(initialValue: string = "") {
-  const [value, setValue] = useState(initialValue);
-
-  const formatPhone = useCallback((input: string) => {
-    // Remove todos os caracteres não numéricos
-    const numbers = input.replace(/\D/g, "");
-
-    // Aplica a máscara baseada no tamanho
-    if (numbers.length <= 2) {
-      return numbers;
-    } else if (numbers.length <= 6) {
-      return `(${numbers.slice(0, 2)}) ${numbers.slice(2)}`;
-    } else if (numbers.length <= 10) {
-      return `(${numbers.slice(0, 2)}) ${numbers.slice(2, 6)}-${numbers.slice(6)}`;
-    } else {
-      // Para números com 11 dígitos (celular com 9)
-      return `(${numbers.slice(0, 2)}) ${numbers.slice(2, 7)}-${numbers.slice(7, 11)}`;
-    }
-  }, []);
+  const [iso2, setIso2] = useState(() => {
+    const parsed = parseStoredPhone(initialValue);
+    return parsed.iso2 || DEFAULT_PHONE_COUNTRY_ISO;
+  });
+  const [value, setValueState] = useState(() => {
+    const parsed = parseStoredPhone(initialValue);
+    return parsed.national ? formatNational(parsed.national, parsed.iso2) : "";
+  });
 
   const handleChange = useCallback(
     (inputValue: string) => {
-      const formatted = formatPhone(inputValue);
-      setValue(formatted);
+      const national = nationalDigits(inputValue, iso2);
+      const formatted = formatNational(national, iso2);
+      setValueState(formatted);
       return formatted;
     },
-    [formatPhone]
+    [iso2]
   );
 
-  const getUnmaskedValue = useCallback(() => {
-    return value.replace(/\D/g, "");
-  }, [value]);
+  const setCountry = useCallback((nextIso: string) => {
+    setIso2(nextIso);
+    setValueState((current) => formatNational(toDigits(current), nextIso));
+  }, []);
+
+  const getUnmaskedValue = useCallback(
+    () => persistPhoneDigits(value, iso2),
+    [iso2, value]
+  );
+
+  const setValue = useCallback(
+    (newValue: string) => {
+      const national = nationalDigits(newValue, iso2);
+      setValueState(formatNational(national, iso2));
+    },
+    [iso2]
+  );
 
   return {
     value,
+    iso2,
     handleChange,
     getUnmaskedValue,
-    setValue: (newValue: string) => setValue(formatPhone(newValue)),
+    setValue,
+    setCountry,
   };
 }

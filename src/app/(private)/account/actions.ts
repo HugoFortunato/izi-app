@@ -3,11 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/utils/supabase/server";
 import { authErrorMessage } from "@/lib/auth-messages";
+import { persistPhoneDigits, phoneFieldError } from "@/lib/phone";
 
 export type AccountFormState = {
   success: boolean;
   message?: string;
   error?: string;
+  phoneError?: string;
 };
 
 export async function changePassword(
@@ -79,7 +81,10 @@ export async function updateAccountProfile(
   formData: FormData
 ): Promise<AccountFormState> {
   const supabase = await createClient();
-  const phone = ((formData.get("phone") as string) || "").replace(/\D/g, "");
+  const iso = String(formData.get("phone_country") ?? "BR");
+  const raw = String(formData.get("phone") ?? "");
+  const phoneError = phoneFieldError(raw, iso, true);
+  const phone = persistPhoneDigits(raw, iso);
   const email = ((formData.get("email") as string) || "").trim().toLowerCase();
 
   const {
@@ -93,10 +98,11 @@ export async function updateAccountProfile(
     };
   }
 
-  if (phone.length < 10 || phone.length > 11) {
+  if (phoneError) {
     return {
       success: false,
-      error: "Informe um celular válido com DDD.",
+      error: phoneError,
+      phoneError,
     };
   }
 

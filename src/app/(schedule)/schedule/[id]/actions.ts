@@ -17,6 +17,7 @@ import {
   type AppointmentBlock,
 } from "@/lib/slot-occupancy";
 import { APPOINTMENT_STATUS } from "@/lib/appointment-status";
+import { persistPhoneDigits, phoneFieldError } from "@/lib/phone";
 
 export type ScheduleState =
   | {
@@ -30,7 +31,7 @@ export type ScheduleState =
       /** Client cancel via the manage link: row stays as canceled. */
       whatsappUrl?: string;
     }
-  | { success?: false; error: string };
+  | { success?: false; error: string; phoneError?: string };
 
 function dayGrid(availableDays: unknown, date: string): string[] {
   const days = parseAvailableDays(availableDays);
@@ -136,11 +137,21 @@ export async function doSchedule(
   const time = formData.get("time") as string;
   const reason = formData.get("reason") as string;
   const client_name = formData.get("client_name") as string;
-  const client_phone = formData.get("client_phone") as string;
+  const iso = String(formData.get("phone_country") ?? "BR");
+  const rawPhone = String(formData.get("client_phone") ?? "");
+  const phoneError = phoneFieldError(rawPhone, iso, true);
+  const client_phone = persistPhoneDigits(rawPhone, iso);
   const professional_id = formData.get("professional_id") as string;
 
   if (!client_name || !date || !time) {
-    return { error: "Campos obrigatórios não preenchidos." };
+    return {
+      error: "Campos obrigatórios não preenchidos.",
+      ...(phoneError ? { phoneError } : {}),
+    };
+  }
+
+  if (phoneError) {
+    return { error: phoneError, phoneError };
   }
 
   const admin = createAdminClient();

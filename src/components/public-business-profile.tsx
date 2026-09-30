@@ -146,11 +146,9 @@ function InfoCard({
 function ServiceList({
   services,
   featured,
-  compact,
 }: {
   services: PublicService[];
   featured?: boolean;
-  compact?: boolean;
 }) {
   if (services.length === 0) {
     return null;
@@ -159,22 +157,21 @@ function ServiceList({
   return (
     <div className="min-w-0">
       <SectionTitle>Serviços</SectionTitle>
-      <ul
-        className={cn(
-          "flex flex-wrap gap-2",
-          compact ? "mt-2" : featured ? "mt-4" : "mt-3"
-        )}
-      >
+      <ul className={cn("flex flex-wrap gap-2", featured ? "mt-4" : "mt-3")}>
         {services.map((service) => (
           <li
             key={service.id}
-            className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-sm text-zinc-100"
+            className="inline-flex max-w-full min-w-0 items-center gap-2 overflow-hidden rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-sm text-zinc-100"
           >
-            <span>{service.name}</span>
-            <ServiceMeta
-              durationMinutes={service.duration_minutes}
-              priceCents={service.price_cents}
-            />
+            <span className="min-w-0 truncate" title={service.name}>
+              {service.name}
+            </span>
+            <span className="shrink-0">
+              <ServiceMeta
+                durationMinutes={service.duration_minutes}
+                priceCents={service.price_cents}
+              />
+            </span>
           </li>
         ))}
       </ul>
@@ -390,6 +387,11 @@ export default function PublicBusinessProfile({
   }
 
   if (variant === "compact") {
+    const showCompact = hasInfo || quotes.length > 0;
+    if (!showCompact) {
+      return null;
+    }
+
     return (
       <section className={cn("space-y-3", className)}>
         {hasInfo ? (
@@ -403,7 +405,6 @@ export default function PublicBusinessProfile({
           />
         ) : null}
         <QuoteList quotes={quotes} compact />
-        <ServiceList services={offered} compact />
       </section>
     );
   }

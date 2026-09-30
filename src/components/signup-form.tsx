@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useActionState, useState } from "react";
+import { useActionState } from "react";
 import { Loader } from "lucide-react";
 import { redirect } from "next/navigation";
 
@@ -9,6 +9,7 @@ import { Input } from "./ui/input";
 import { PasswordInput } from "./ui/password-input";
 import { Button } from "./ui/button";
 import { AlertDescription } from "./ui/alert";
+import PhoneInput from "@/components/phone-input";
 import { initialState, type SignUpState } from "@/types/initialState";
 import { signup } from "@/app/(auth)/signup/actions";
 import {
@@ -19,33 +20,11 @@ import {
   authSecondaryButtonClass,
 } from "@/components/auth/styles";
 
-function formatPhone(value: string): string {
-  const digits = value.replace(/\D/g, "");
-
-  if (digits.length <= 2) {
-    return digits.length ? `(${digits}` : "";
-  }
-  if (digits.length <= 7) {
-    return `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
-  }
-  if (digits.length <= 10) {
-    return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;
-  }
-  return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7, 11)}`;
-}
-
 export default function SignUpForm() {
-  const [phone, setPhone] = useState("");
-
   const [state, formAction, isPending] = useActionState<SignUpState, FormData>(
     signup,
     initialState
   );
-
-  const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const formatted = formatPhone(e.target.value);
-    setPhone(formatted);
-  };
 
   return (
     <div className="space-y-8">
@@ -98,16 +77,12 @@ export default function SignUpForm() {
             <Label htmlFor="phone" className={authLabelClass}>
               Telefone
             </Label>
-            <Input
+            <PhoneInput
               id="phone"
-              type="tel"
               name="phone"
-              placeholder="(11) 99999-9999"
-              className={authInputClass}
-              value={phone}
-              onChange={handlePhoneChange}
-              maxLength={15}
               required
+              error={state.phoneError}
+              className={authInputClass}
             />
           </div>
 
@@ -125,7 +100,7 @@ export default function SignUpForm() {
           </div>
         </div>
 
-        {state.error && (
+        {state.error && state.error !== state.phoneError && (
           <div className={authErrorClass}>
             <AlertDescription className="text-red-200">
               {state.error}

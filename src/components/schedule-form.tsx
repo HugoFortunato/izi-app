@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 
-import { usePhoneMask } from "@/hooks/usePhoneMask";
+import PhoneInput from "@/components/phone-input";
 import { createClient } from "@/utils/supabase/client";
 import {
   doSchedule,
@@ -88,7 +88,7 @@ export default function ScheduleForm({
   const hasServices = services.length > 0;
   const showServiceStep = hasServices && !isReschedule;
 
-  const phoneMask = usePhoneMask("");
+  const [phoneInputKey, setPhoneInputKey] = useState(0);
   const supabase = createClient();
 
   const [form, setForm] = useState({
@@ -208,11 +208,6 @@ export default function ScheduleForm({
     setForm((prev) => ({ ...prev, [field]: value }));
   };
 
-  const handlePhoneChange = (value: string) => {
-    const formattedPhone = phoneMask.handleChange(value);
-    setForm((prev) => ({ ...prev, clientPhone: formattedPhone }));
-  };
-
   useEffect(() => {
     if (state?.success) {
       if (isReschedule) {
@@ -262,8 +257,7 @@ export default function ScheduleForm({
       });
       setSelectedServiceId("");
       setBlocks([]);
-
-      phoneMask.setValue("");
+      setPhoneInputKey((key) => key + 1);
     } else if (state?.error) {
       toast.error("Erro ao realizar agendamento", {
         description: state.error,
@@ -417,11 +411,6 @@ export default function ScheduleForm({
 
         <input type="hidden" name="professional_id" value={professionalId} />
         <input type="hidden" name="date" value={form.selectedDate} />
-        <input
-          type="hidden"
-          name="client_phone"
-          value={phoneMask.getUnmaskedValue()}
-        />
         <input type="hidden" name="time" value={form.selectedTime} />
         {hasServices && !isReschedule && (
           <>
@@ -485,19 +474,22 @@ export default function ScheduleForm({
                     size="sm"
                     className={cn(
                       chipClass(selected),
-                      "h-auto max-w-full min-h-8 whitespace-normal py-1.5"
+                      "max-w-full min-w-0 shrink overflow-hidden"
                     )}
+                    title={service.name}
                     onClick={() => {
                       setSelectedServiceId(service.id);
                       handleChange("selectedTime", "");
                     }}
                   >
-                    {service.name}
-                    <ServiceMeta
-                      durationMinutes={service.duration_minutes}
-                      priceCents={service.price_cents}
-                      onLight={selected}
-                    />
+                    <span className="min-w-0 truncate">{service.name}</span>
+                    <span className="shrink-0">
+                      <ServiceMeta
+                        durationMinutes={service.duration_minutes}
+                        priceCents={service.price_cents}
+                        onLight={selected}
+                      />
+                    </span>
                   </Button>
                 );
               })}
@@ -678,14 +670,16 @@ export default function ScheduleForm({
                 <Label htmlFor="client_phone" className={authLabelClass}>
                   Telefone
                 </Label>
-                <Input
+                <PhoneInput
+                  key={phoneInputKey}
                   id="client_phone"
-                  type="text"
-                  value={form.clientPhone}
-                  onChange={(e) => handlePhoneChange(e.target.value)}
-                  placeholder="(11) 99999-9999"
-                  maxLength={15}
+                  name="client_phone"
+                  required
+                  error={"phoneError" in state ? state.phoneError : undefined}
                   className={authInputClass}
+                  onDigitsChange={(digits) =>
+                    handleChange("clientPhone", digits)
+                  }
                 />
               </div>
             </div>
@@ -724,11 +718,12 @@ export default function ScheduleForm({
           </span>
         </Button>
 
-        {state?.error && (
-          <div className={authErrorClass}>
-            <p>{state.error}</p>
-          </div>
-        )}
+        {state?.error &&
+          !("phoneError" in state && state.phoneError === state.error) && (
+            <div className={authErrorClass}>
+              <p>{state.error}</p>
+            </div>
+          )}
       </form>
     </AuthShell>
   );
