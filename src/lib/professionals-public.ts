@@ -70,6 +70,23 @@ export async function getPublicProfessional(
   };
 }
 
+export async function getPublicProfessionals(
+  ids: string[]
+): Promise<PublicProfessional[]> {
+  const unique = [...new Set(ids.filter(Boolean))];
+  const loaded = await Promise.all(unique.map(getPublicProfessional));
+  const byId = new Map(
+    loaded
+      .filter((row): row is PublicProfessional => row !== null)
+      .map((row) => [row.id, row])
+  );
+
+  return ids.flatMap((id) => {
+    const row = byId.get(id);
+    return row ? [row] : [];
+  });
+}
+
 export async function getPublicServices(
   professionalId: string
 ): Promise<PublicService[]> {

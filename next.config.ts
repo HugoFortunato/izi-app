@@ -5,6 +5,7 @@ const supabaseHostname = process.env.NEXT_PUBLIC_SUPABASE_URL
   : "*.supabase.co";
 
 const nextConfig: NextConfig = {
+  serverExternalPackages: ["@huggingface/transformers"],
   experimental: {
     serverActions: {
       bodySizeLimit: "3mb",

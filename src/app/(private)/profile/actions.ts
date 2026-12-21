@@ -6,6 +6,7 @@ import {
   isValidInstagramHandle,
   normalizeInstagramHandle,
 } from "@/lib/instagram";
+import { queueProfessionalIndex } from "@/lib/professional-embedding";
 import {
   isAllowedPhotoType,
   MAX_ADDRESS,
@@ -147,6 +148,7 @@ export async function updateProfileDetails(
   }
 
   revalidateProfile(professional.id);
+  queueProfessionalIndex(supabase, professional.id);
 
   return { success: true, message: "Perfil atualizado." };
 }

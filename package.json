@@ -10,6 +10,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "type-check": "tsc --noEmit",
+    "backfill:embeddings": "npx tsx scripts/backfill-embeddings.ts",
     "prepare": "husky"
   },
   "lint-staged": {
@@ -22,6 +23,7 @@
     ]
   },
   "dependencies": {
+    "@huggingface/transformers": "^4.3.2",
     "@radix-ui/react-avatar": "^1.1.10",
     "@radix-ui/react-dropdown-menu": "^2.1.15",
     "@radix-ui/react-label": "^2.1.7",

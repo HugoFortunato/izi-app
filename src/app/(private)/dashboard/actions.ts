@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { APPOINTMENT_STATUS } from "@/lib/appointment-status";
 import { createClient } from "@/utils/supabase/server";
+import { queueProfessionalIndex } from "@/lib/professional-embedding";
 import { parsePriceToCents } from "@/lib/services";
 import { APPOINTMENT_DURATION_OPTIONS } from "@/lib/time-slots";
 
@@ -148,6 +149,7 @@ export async function createService(
     if (!fallbackError) {
       revalidatePath("/dashboard");
       revalidatePath(`/schedule/${professionalId}`);
+      queueProfessionalIndex(supabase, professionalId);
 
       return {
         success: true,
@@ -175,6 +177,7 @@ export async function createService(
 
   revalidatePath("/dashboard");
   revalidatePath(`/schedule/${professionalId}`);
+  queueProfessionalIndex(supabase, professionalId);
 
   return { success: true, message: "Serviço adicionado." };
 }
@@ -218,6 +221,7 @@ export async function deleteService(
 
   revalidatePath("/dashboard");
   revalidatePath(`/schedule/${professional.id}`);
+  queueProfessionalIndex(supabase, professional.id);
 
   return { success: true, message: "Serviço removido." };
 }
