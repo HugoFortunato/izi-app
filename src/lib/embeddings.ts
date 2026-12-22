@@ -1,71 +1,30 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
 
 import type { FeatureExtractionPipeline } from "@huggingface/transformers";
 
 const MODEL_ID = "Xenova/paraphrase-multilingual-MiniLM-L12-v2";
 const EMBEDDING_DIMENSIONS = 384;
 const VERCEL_CACHE_DIR = "/tmp/transformers-cache";
-const NODE_CJS_SUFFIX =
-  "node_modules/@huggingface/transformers/dist/transformers.node.cjs";
 
 type TransformersModule = typeof import("@huggingface/transformers");
 
 let extractorPromise: Promise<FeatureExtractionPipeline> | null = null;
 
-function findNodeCjs(): string | null {
-  const roots = [process.cwd(), "/var/task"];
-  let dir = process.cwd();
-
-  for (let depth = 0; depth < 6; depth += 1) {
-    roots.push(dir);
-    const parent = join(dir, "..");
-    if (parent === dir) {
-      break;
-    }
-    dir = parent;
-  }
-
-  for (const root of roots) {
-    const candidate = join(root, NODE_CJS_SUFFIX);
-    if (existsSync(candidate)) {
-      return candidate;
-    }
-  }
-
-  return null;
-}
-
-function asTransformersModule(loaded: unknown): TransformersModule {
-  if (loaded && typeof loaded === "object" && "pipeline" in loaded) {
-    return loaded as TransformersModule;
-  }
-
-  if (
-    loaded &&
-    typeof loaded === "object" &&
-    "default" in loaded &&
-    loaded.default &&
-    typeof loaded.default === "object" &&
-    "pipeline" in loaded.default
-  ) {
-    return loaded.default as TransformersModule;
-  }
-
-  throw new Error("Transformers Node module did not export pipeline.");
-}
+const importUnbundled = new Function(
+  "specifier",
+  "return import(specifier)"
+) as (specifier: string) => Promise<TransformersModule>;
 
 async function loadTransformers(): Promise<TransformersModule> {
-  const nodeCjs = findNodeCjs();
+  const nodeEntry = join(
+    process.cwd(),
+    "node_modules/@huggingface/transformers/dist/transformers.node.mjs"
+  );
 
-  if (nodeCjs) {
-    const require = createRequire(nodeCjs);
-    return asTransformersModule(require(nodeCjs));
-  }
-
-  if (process.env.VERCEL) {
-    throw new Error(`Transformers Node entry missing (cwd=${process.cwd()}).`);
+  if (existsSync(nodeEntry)) {
+    return importUnbundled(pathToFileURL(nodeEntry).href);
   }
 
   return import("@huggingface/transformers");
