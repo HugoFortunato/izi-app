@@ -8,6 +8,9 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["@huggingface/transformers", "onnxruntime-node"],
   outputFileTracingIncludes: {
     "/*": [
+      "./node_modules/@huggingface/transformers/package.json",
+      "./node_modules/@huggingface/transformers/dist/transformers.node.mjs",
+      "./node_modules/@huggingface/transformers/dist/transformers.node.cjs",
       "./node_modules/onnxruntime-node/dist/**",
       "./node_modules/onnxruntime-node/package.json",
       "./node_modules/onnxruntime-node/bin/napi-v6/linux/x64/onnxruntime_binding.node",

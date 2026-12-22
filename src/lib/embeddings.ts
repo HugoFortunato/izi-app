@@ -1,5 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
 
 import type { FeatureExtractionPipeline } from "@huggingface/transformers";
 
@@ -12,6 +14,16 @@ type TransformersModule = typeof import("@huggingface/transformers");
 let extractorPromise: Promise<FeatureExtractionPipeline> | null = null;
 
 async function loadTransformers(): Promise<TransformersModule> {
+  if (process.env.VERCEL) {
+    const require = createRequire(join(process.cwd(), "package.json"));
+    const entry = require.resolve("@huggingface/transformers");
+    const loaded = (await import(pathToFileURL(entry).href)) as
+      | TransformersModule
+      | { default: TransformersModule };
+
+    return "pipeline" in loaded ? loaded : loaded.default;
+  }
+
   return import("@huggingface/transformers");
 }
 
