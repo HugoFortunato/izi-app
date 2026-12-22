@@ -6,6 +6,13 @@ const supabaseHostname = process.env.NEXT_PUBLIC_SUPABASE_URL
 
 const nextConfig: NextConfig = {
   serverExternalPackages: ["@huggingface/transformers"],
+  outputFileTracingIncludes: {
+    "/search": ["./src/vendor/transformers.web.js"],
+    "/search/**": ["./src/vendor/transformers.web.js"],
+    "/api/search": ["./src/vendor/transformers.web.js"],
+    "/api/search/**": ["./src/vendor/transformers.web.js"],
+    "/*": ["./src/vendor/transformers.web.js"],
+  },
   experimental: {
     serverActions: {
       bodySizeLimit: "3mb",
