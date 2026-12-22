@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 import type { FeatureExtractionPipeline } from "@huggingface/transformers";
@@ -15,21 +15,17 @@ async function loadTransformers(): Promise<TransformersModule> {
   return import("@huggingface/transformers");
 }
 
-function asWebResponse(response: Response): Response {
-  return new Response(response.body, {
-    status: response.status,
-    statusText: response.statusText,
-    headers: response.headers,
-  });
-}
-
 function createVercelFileCache(root: string) {
   const filePathFor = (request: string) => join(root, request);
 
   return {
     async match(request: string) {
       const filePath = filePathFor(request);
-      return existsSync(filePath) ? filePath : undefined;
+      if (!existsSync(filePath)) {
+        return undefined;
+      }
+
+      return new Response(readFileSync(filePath));
     },
     async put(request: string, response: Response) {
       const filePath = filePathFor(request);
@@ -54,8 +50,16 @@ async function getExtractor(): Promise<FeatureExtractionPipeline> {
           env.cacheDir = VERCEL_CACHE_DIR;
 
           const fetchImpl = env.fetch;
-          env.fetch = async (input, init) =>
-            asWebResponse(await fetchImpl(input, init));
+          env.fetch = async (input, init) => {
+            const response = await fetchImpl(input, init);
+            const buffer = await response.arrayBuffer();
+
+            return new Response(buffer, {
+              status: response.status,
+              statusText: response.statusText,
+              headers: response.headers,
+            });
+          };
         }
 
         return pipeline("feature-extraction", MODEL_ID, {
