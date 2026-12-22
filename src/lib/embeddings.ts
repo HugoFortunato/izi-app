@@ -1,26 +1,20 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
-import { pathToFileURL } from "node:url";
 
 import type { FeatureExtractionPipeline } from "@huggingface/transformers";
 
 const MODEL_ID = "Xenova/paraphrase-multilingual-MiniLM-L12-v2";
 const EMBEDDING_DIMENSIONS = 384;
 const VERCEL_CACHE_DIR = "/tmp/transformers-cache";
+const NODE_CJS_SUFFIX =
+  "node_modules/@huggingface/transformers/dist/transformers.node.cjs";
 
 type TransformersModule = typeof import("@huggingface/transformers");
 
 let extractorPromise: Promise<FeatureExtractionPipeline> | null = null;
 
-const NODE_ENTRY_SUFFIX =
-  "node_modules/@huggingface/transformers/dist/transformers.node.mjs";
-
-const importUnbundled = new Function(
-  "specifier",
-  "return import(specifier)"
-) as (specifier: string) => Promise<TransformersModule>;
-
-function findNodeEntry(): string | null {
+function findNodeCjs(): string | null {
   const roots = [process.cwd(), "/var/task"];
   let dir = process.cwd();
 
@@ -34,7 +28,7 @@ function findNodeEntry(): string | null {
   }
 
   for (const root of roots) {
-    const candidate = join(root, NODE_ENTRY_SUFFIX);
+    const candidate = join(root, NODE_CJS_SUFFIX);
     if (existsSync(candidate)) {
       return candidate;
     }
@@ -43,11 +37,31 @@ function findNodeEntry(): string | null {
   return null;
 }
 
-async function loadTransformers(): Promise<TransformersModule> {
-  const nodeEntry = findNodeEntry();
+function asTransformersModule(loaded: unknown): TransformersModule {
+  if (loaded && typeof loaded === "object" && "pipeline" in loaded) {
+    return loaded as TransformersModule;
+  }
 
-  if (nodeEntry) {
-    return importUnbundled(pathToFileURL(nodeEntry).href);
+  if (
+    loaded &&
+    typeof loaded === "object" &&
+    "default" in loaded &&
+    loaded.default &&
+    typeof loaded.default === "object" &&
+    "pipeline" in loaded.default
+  ) {
+    return loaded.default as TransformersModule;
+  }
+
+  throw new Error("Transformers Node module did not export pipeline.");
+}
+
+async function loadTransformers(): Promise<TransformersModule> {
+  const nodeCjs = findNodeCjs();
+
+  if (nodeCjs) {
+    const require = createRequire(nodeCjs);
+    return asTransformersModule(require(nodeCjs));
   }
 
   if (process.env.VERCEL) {
