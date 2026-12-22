@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { embed } from "@/lib/embeddings";
+import { withAccentFoldedCopy } from "@/lib/text-normalize";
 
 function asText(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
@@ -14,7 +15,7 @@ export function buildProfessionalContent(
   const services = serviceNames.map((item) => item.trim()).filter(Boolean);
   const parts = [name.trim(), services.join(", "), bio.trim()].filter(Boolean);
 
-  return parts.join(". ");
+  return withAccentFoldedCopy(parts.join(". "));
 }
 
 export async function indexProfessional(

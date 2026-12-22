@@ -101,6 +101,9 @@ export default function LandingPage({
             izi
           </Link>
           <nav className="hidden items-center gap-6 font-mono text-xs text-zinc-400 sm:flex">
+            <Link href="/search" className="hover:text-zinc-100">
+              Buscar profissionais
+            </Link>
             <a href="#features" className="hover:text-zinc-100">
               Benefícios
             </a>
@@ -180,6 +183,12 @@ export default function LandingPage({
               className="rounded-full border border-white/15 px-5 py-2.5 text-sm text-zinc-300 hover:border-white/30 hover:text-white"
             >
               {secondaryLabel}
+            </Link>
+            <Link
+              href="/search"
+              className="rounded-full border border-white/15 px-5 py-2.5 text-sm text-zinc-300 hover:border-white/30 hover:text-white"
+            >
+              Buscar profissionais
             </Link>
             <span className="font-mono text-xs text-zinc-500">
               $ compartilhe o link · o cliente agenda
