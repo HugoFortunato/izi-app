@@ -10,6 +10,12 @@ const nextConfig: NextConfig = {
     "onnxruntime-node",
     "onnxruntime-web",
   ],
+  outputFileTracingIncludes: {
+    "/*": [
+      "./node_modules/onnxruntime-node/**/*",
+      "./node_modules/@huggingface/transformers/dist/**/*",
+    ],
+  },
   experimental: {
     serverActions: {
       bodySizeLimit: "3mb",

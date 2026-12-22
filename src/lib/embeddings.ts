@@ -1,27 +1,49 @@
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+
 import type { FeatureExtractionPipeline } from "@huggingface/transformers";
 
 const MODEL_ID = "Xenova/paraphrase-multilingual-MiniLM-L12-v2";
 const EMBEDDING_DIMENSIONS = 384;
 
+type TransformersModule = typeof import("@huggingface/transformers");
+
 let extractorPromise: Promise<FeatureExtractionPipeline> | null = null;
+
+async function loadTransformers(): Promise<TransformersModule> {
+  try {
+    return await import("@huggingface/transformers");
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+
+    if (!/onnxruntime-node/i.test(message)) {
+      throw error;
+    }
+
+    const webEntry = join(
+      process.cwd(),
+      "node_modules/@huggingface/transformers/dist/transformers.web.js"
+    );
+
+    return import(pathToFileURL(webEntry).href) as Promise<TransformersModule>;
+  }
+}
 
 async function getExtractor(): Promise<FeatureExtractionPipeline> {
   if (!extractorPromise) {
-    extractorPromise = import("@huggingface/transformers").then(
-      async ({ env, pipeline }) => {
-        env.allowLocalModels = false;
+    extractorPromise = loadTransformers().then(async ({ env, pipeline }) => {
+      env.allowLocalModels = false;
 
-        if (process.env.VERCEL) {
-          env.cacheDir = "/tmp/transformers-cache";
-        }
-
-        return pipeline(
-          "feature-extraction",
-          MODEL_ID,
-          process.env.VERCEL ? { device: "wasm", dtype: "q8" } : {}
-        );
+      if (process.env.VERCEL) {
+        env.cacheDir = "/tmp/transformers-cache";
       }
-    );
+
+      return pipeline(
+        "feature-extraction",
+        MODEL_ID,
+        process.env.VERCEL ? { device: "wasm", dtype: "q8" } : {}
+      );
+    });
   }
 
   return extractorPromise;
