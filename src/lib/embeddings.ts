@@ -1,7 +1,10 @@
+import { mkdirSync } from "node:fs";
+
 import type { FeatureExtractionPipeline } from "@huggingface/transformers";
 
 const MODEL_ID = "Xenova/paraphrase-multilingual-MiniLM-L12-v2";
 const EMBEDDING_DIMENSIONS = 384;
+const VERCEL_CACHE_DIR = "/tmp/transformers-cache";
 
 type TransformersModule = typeof import("@huggingface/transformers");
 
@@ -11,17 +14,45 @@ async function loadTransformers(): Promise<TransformersModule> {
   return import("@huggingface/transformers");
 }
 
+function asWebResponse(response: Response): Response {
+  if (response instanceof Response) {
+    return response;
+  }
+
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers,
+  });
+}
+
 async function getExtractor(): Promise<FeatureExtractionPipeline> {
   if (!extractorPromise) {
-    extractorPromise = loadTransformers().then(async ({ env, pipeline }) => {
-      env.allowLocalModels = false;
+    extractorPromise = loadTransformers()
+      .then(async ({ env, pipeline }) => {
+        env.allowRemoteModels = true;
+        env.allowLocalModels = true;
+        env.useFSCache = true;
 
-      if (process.env.VERCEL) {
-        env.cacheDir = "/tmp/transformers-cache";
-      }
+        if (process.env.VERCEL) {
+          mkdirSync(VERCEL_CACHE_DIR, { recursive: true });
+          env.cacheDir = VERCEL_CACHE_DIR;
+        }
 
-      return pipeline("feature-extraction", MODEL_ID);
-    });
+        const fetchImpl = env.fetch;
+        env.fetch = async (input, init) =>
+          asWebResponse(await fetchImpl(input, init));
+
+        return pipeline(
+          "feature-extraction",
+          MODEL_ID,
+          process.env.VERCEL ? { cache_dir: VERCEL_CACHE_DIR } : {}
+        );
+      })
+      .catch((error) => {
+        extractorPromise = null;
+        throw error;
+      });
   }
 
   return extractorPromise;
