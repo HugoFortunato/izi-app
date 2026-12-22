@@ -1,3 +1,4 @@
+src/vendor/transformers.web.js
 node_modules
 .next
 out

@@ -12,6 +12,9 @@ const compat = new FlatCompat({
 });
 
 const eslintConfig = [
+  {
+    ignores: ["src/vendor/transformers.web.js"],
+  },
   ...compat.extends("next/core-web-vitals", "next/typescript"),
   prettierConfig,
   {
