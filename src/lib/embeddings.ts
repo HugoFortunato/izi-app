@@ -1,18 +1,19 @@
-import { mkdirSync } from "node:fs";
+import { createWriteStream, existsSync, mkdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
 
+import {
+  env,
+  pipeline as transformersPipeline,
+} from "@huggingface/transformers";
 import type { FeatureExtractionPipeline } from "@huggingface/transformers";
 
 const MODEL_ID = "Xenova/paraphrase-multilingual-MiniLM-L12-v2";
 const EMBEDDING_DIMENSIONS = 384;
 const VERCEL_CACHE_DIR = "/tmp/transformers-cache";
 
-type TransformersModule = typeof import("@huggingface/transformers");
-
 let extractorPromise: Promise<FeatureExtractionPipeline> | null = null;
-
-async function loadTransformers(): Promise<TransformersModule> {
-  return import("@huggingface/transformers");
-}
 
 function asWebResponse(response: Response): Response {
   return new Response(response.body, {
@@ -22,33 +23,57 @@ function asWebResponse(response: Response): Response {
   });
 }
 
+function createVercelFileCache(root: string) {
+  const filePathFor = (request: string) => join(root, request);
+
+  return {
+    async match(request: string) {
+      const filePath = filePathFor(request);
+      return existsSync(filePath) ? filePath : undefined;
+    },
+    async put(request: string, response: Response) {
+      const filePath = filePathFor(request);
+      mkdirSync(dirname(filePath), { recursive: true });
+
+      if (!response.body) {
+        throw new Error("Resposta vazia ao baixar o modelo de embeddings.");
+      }
+
+      await pipeline(
+        Readable.fromWeb(
+          response.body as import("node:stream/web").ReadableStream
+        ),
+        createWriteStream(filePath)
+      );
+    },
+  };
+}
+
 async function getExtractor(): Promise<FeatureExtractionPipeline> {
   if (!extractorPromise) {
-    extractorPromise = loadTransformers()
-      .then(async ({ env, pipeline }) => {
+    extractorPromise = (async () => {
+      if (process.env.VERCEL) {
+        mkdirSync(VERCEL_CACHE_DIR, { recursive: true });
         env.allowRemoteModels = true;
         env.allowLocalModels = true;
-        env.useFSCache = true;
-
-        if (process.env.VERCEL) {
-          mkdirSync(VERCEL_CACHE_DIR, { recursive: true });
-          env.cacheDir = VERCEL_CACHE_DIR;
-        }
+        env.useBrowserCache = false;
+        env.useFSCache = false;
+        env.useCustomCache = true;
+        env.customCache = createVercelFileCache(VERCEL_CACHE_DIR);
+        env.cacheDir = VERCEL_CACHE_DIR;
 
         const fetchImpl = env.fetch;
         env.fetch = async (input, init) =>
           asWebResponse(await fetchImpl(input, init));
+      }
 
-        return pipeline(
-          "feature-extraction",
-          MODEL_ID,
-          process.env.VERCEL ? { cache_dir: VERCEL_CACHE_DIR } : {}
-        );
-      })
-      .catch((error) => {
-        extractorPromise = null;
-        throw error;
+      return transformersPipeline("feature-extraction", MODEL_ID, {
+        cache_dir: process.env.VERCEL ? VERCEL_CACHE_DIR : undefined,
       });
+    })().catch((error) => {
+      extractorPromise = null;
+      throw error;
+    });
   }
 
   return extractorPromise;
