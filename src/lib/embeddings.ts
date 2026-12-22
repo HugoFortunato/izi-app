@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
 
 import type { FeatureExtractionPipeline } from "@huggingface/transformers";
 
@@ -12,6 +13,15 @@ type TransformersModule = typeof import("@huggingface/transformers");
 let extractorPromise: Promise<FeatureExtractionPipeline> | null = null;
 
 async function loadTransformers(): Promise<TransformersModule> {
+  if (process.env.VERCEL) {
+    const entry = join(
+      process.cwd(),
+      "node_modules/@huggingface/transformers/dist/transformers.node.mjs"
+    );
+
+    return import(/* webpackIgnore: true */ pathToFileURL(entry).href);
+  }
+
   return import("@huggingface/transformers");
 }
 
