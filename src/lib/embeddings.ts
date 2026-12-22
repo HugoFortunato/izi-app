@@ -12,14 +12,19 @@ type TransformersModule = typeof import("@huggingface/transformers");
 
 let extractorPromise: Promise<FeatureExtractionPipeline> | null = null;
 
-async function loadTransformers(): Promise<TransformersModule> {
-  if (process.env.VERCEL) {
-    const entry = join(
-      process.cwd(),
-      "node_modules/@huggingface/transformers/dist/transformers.node.mjs"
-    );
+const importUnbundled = new Function(
+  "specifier",
+  "return import(specifier)"
+) as (specifier: string) => Promise<TransformersModule>;
 
-    return import(/* webpackIgnore: true */ pathToFileURL(entry).href);
+async function loadTransformers(): Promise<TransformersModule> {
+  const nodeEntry = join(
+    process.cwd(),
+    "node_modules/@huggingface/transformers/dist/transformers.node.mjs"
+  );
+
+  if (existsSync(nodeEntry)) {
+    return importUnbundled(pathToFileURL(nodeEntry).href);
   }
 
   return import("@huggingface/transformers");
