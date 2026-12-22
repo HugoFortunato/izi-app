@@ -20,11 +20,7 @@ async function getExtractor(): Promise<FeatureExtractionPipeline> {
         env.cacheDir = "/tmp/transformers-cache";
       }
 
-      return pipeline(
-        "feature-extraction",
-        MODEL_ID,
-        process.env.VERCEL ? { device: "wasm", dtype: "q8" } : {}
-      );
+      return pipeline("feature-extraction", MODEL_ID);
     });
   }
 

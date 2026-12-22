@@ -5,23 +5,24 @@ const supabaseHostname = process.env.NEXT_PUBLIC_SUPABASE_URL
   : "*.supabase.co";
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ["@huggingface/transformers", "onnxruntime-web"],
+  serverExternalPackages: ["@huggingface/transformers", "onnxruntime-node"],
   outputFileTracingIncludes: {
-    "/search": [
-      "./node_modules/@huggingface/transformers/dist/**",
-      "./node_modules/onnxruntime-web/**",
+    "/*": [
+      "./node_modules/onnxruntime-node/dist/**",
+      "./node_modules/onnxruntime-node/package.json",
+      "./node_modules/onnxruntime-node/bin/napi-v6/linux/x64/onnxruntime_binding.node",
+      "./node_modules/onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime.so.1",
+      "./node_modules/onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime_providers_shared.so",
+      "./node_modules/onnxruntime-common/**",
     ],
-    "/search/**": [
-      "./node_modules/@huggingface/transformers/dist/**",
-      "./node_modules/onnxruntime-web/**",
-    ],
-    "/api/search": [
-      "./node_modules/@huggingface/transformers/dist/**",
-      "./node_modules/onnxruntime-web/**",
-    ],
-    "/api/search/**": [
-      "./node_modules/@huggingface/transformers/dist/**",
-      "./node_modules/onnxruntime-web/**",
+  },
+  outputFileTracingExcludes: {
+    "*": [
+      "./node_modules/onnxruntime-node/bin/napi-v6/darwin/**",
+      "./node_modules/onnxruntime-node/bin/napi-v6/win32/**",
+      "./node_modules/onnxruntime-node/bin/napi-v6/linux/arm64/**",
+      "./node_modules/onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime_providers_cuda.so",
+      "./node_modules/onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime_providers_tensorrt.so",
     ],
   },
   experimental: {
