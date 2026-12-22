@@ -19,6 +19,7 @@ function SubmitButton() {
 }
 
 export default function SearchForm({ defaultQuery }: { defaultQuery: string }) {
+  // console.log("defaultQuery", defaultQuery);
   return (
     <form
       key={defaultQuery}
@@ -38,6 +39,7 @@ export default function SearchForm({ defaultQuery }: { defaultQuery: string }) {
         placeholder="Ex.: degradê, massagem, aula de inglês"
         className="h-11 w-full rounded-full border border-white/15 bg-white/[0.04] px-4 text-base text-zinc-100 outline-none placeholder:text-zinc-500 focus-visible:border-amber-200/40 focus-visible:ring-2 focus-visible:ring-amber-200/20"
       />
+
       <SubmitButton />
     </form>
   );

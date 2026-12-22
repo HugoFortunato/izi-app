@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { embed } from "@/lib/embeddings";
-import { withAccentFoldedCopy } from "@/lib/text-normalize";
+// import { withAccentFoldedCopy } from "@/lib/text-normalize";
 
 function asText(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
@@ -15,7 +15,7 @@ export function buildProfessionalContent(
   const services = serviceNames.map((item) => item.trim()).filter(Boolean);
   const parts = [name.trim(), services.join(", "), bio.trim()].filter(Boolean);
 
-  return withAccentFoldedCopy(parts.join(". "));
+  return parts.join(". ");
 }
 
 export async function indexProfessional(
@@ -29,6 +29,7 @@ export async function indexProfessional(
     .maybeSingle();
 
   if (professionalError) {
+    console.error("Failed to get professional", professionalError);
     throw professionalError;
   }
 

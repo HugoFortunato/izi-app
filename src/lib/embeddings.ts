@@ -21,6 +21,9 @@ export async function embed(text: string): Promise<number[]> {
   const vector = Array.from(output.data, (value) => Number(value));
 
   if (vector.length !== EMBEDDING_DIMENSIONS) {
+    console.error(
+      `Embedding inesperado: ${vector.length} dimensões (esperado ${EMBEDDING_DIMENSIONS}).`
+    );
     throw new Error(
       `Embedding inesperado: ${vector.length} dimensões (esperado ${EMBEDDING_DIMENSIONS}).`
     );

@@ -3,13 +3,11 @@ import {
   getPublicProfessionals,
   type PublicProfessional,
 } from "@/lib/professionals-public";
-import { professionalAcceptsBookings } from "@/lib/subscription-access";
-import { searchQueryVariants } from "@/lib/text-normalize";
-import { createAdminClient } from "@/utils/supabase/admin";
+
 import { createClient } from "@/utils/supabase/server";
 
-export const SEARCH_MATCH_COUNT = 10;
-export const SEARCH_MIN_SIMILARITY = 0.3;
+export const SEARCH_MATCH_COUNT = 1000000;
+export const SEARCH_MIN_SIMILARITY = 0.1;
 
 export type SearchResult = PublicProfessional & {
   similarity: number;
@@ -63,7 +61,26 @@ export async function searchProfessionals(
 ): Promise<SearchProfessionalsResult> {
   const query = rawQuery.trim();
 
-  if (!query) {
+  function stripDiacritics(text: string): string {
+    return text.normalize("NFD").replace(/\p{M}/gu, "");
+  }
+
+  function foldDiacritics(text: string): string {
+    return text
+      .normalize("NFD")
+      .replace(/\p{M}/gu, "")
+      .toLowerCase()
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  const normalizedText = (text: string) => {
+    return foldDiacritics(stripDiacritics(text));
+  };
+
+  const normalizeQuery = normalizedText(query);
+
+  if (!normalizeQuery) {
     return { ok: false, error: "Informe o termo de busca." };
   }
 
@@ -71,7 +88,7 @@ export async function searchProfessionals(
     const supabase = await createClient();
     const similarityById = new Map<string, number>();
 
-    for (const variant of searchQueryVariants(query)) {
+    for (const variant of normalizeQuery.split(" ")) {
       const queryEmbedding = await embed(variant);
       const { data, error } = await supabase.rpc("search_professionals", {
         query_embedding: queryEmbedding,
@@ -95,7 +112,6 @@ export async function searchProfessionals(
         }
       }
     }
-
     const matches = [...similarityById.entries()]
       .map(([professional_id, similarity]) => ({
         professional_id,
@@ -108,6 +124,7 @@ export async function searchProfessionals(
     const professionals = await getPublicProfessionals(
       matches.map((row) => row.professional_id)
     );
+
     const scoreById = new Map(
       matches.map((row) => [row.professional_id, row.similarity])
     );
@@ -120,56 +137,11 @@ export async function searchProfessionals(
 
     return {
       ok: true,
-      query,
-      results: await keepBookableProfessionals(ranked),
+      query: normalizeQuery,
+      results: ranked,
     };
   } catch (error) {
     console.error("Semantic search failed", error);
     return { ok: false, error: "Não foi possível buscar profissionais." };
   }
-}
-
-async function keepBookableProfessionals(
-  results: SearchResult[]
-): Promise<SearchResult[]> {
-  if (results.length === 0) {
-    return results;
-  }
-
-  const admin = createAdminClient();
-  const { data, error } = await admin
-    .from("professionals")
-    .select("id, user_id")
-    .in(
-      "id",
-      results.map((row) => row.id)
-    );
-
-  if (error) {
-    console.error("Failed to load professional owners for search", error);
-    return results;
-  }
-
-  const userIdByProfessional = new Map(
-    (data ?? []).flatMap((row) => {
-      if (typeof row.id !== "string") {
-        return [];
-      }
-
-      return [
-        [row.id, typeof row.user_id === "string" ? row.user_id : null] as const,
-      ];
-    })
-  );
-
-  const flags = await Promise.all(
-    results.map(async (professional) => ({
-      professional,
-      accepts: await professionalAcceptsBookings(
-        userIdByProfessional.get(professional.id) ?? null
-      ),
-    }))
-  );
-
-  return flags.filter((row) => row.accepts).map((row) => row.professional);
 }
