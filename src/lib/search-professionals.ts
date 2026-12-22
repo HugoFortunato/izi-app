@@ -150,31 +150,7 @@ export async function searchProfessionals(
   try {
     const supabase = await createClient();
     const similarityById = new Map<string, number>();
-
-    for (const variant of normalizeQuery.split(" ")) {
-      const queryEmbedding = await embed(variant);
-      const { data, error } = await supabase.rpc("search_professionals", {
-        query_embedding: queryEmbedding,
-        match_count: SEARCH_MATCH_COUNT,
-      });
-
-      if (error) {
-        console.error("search_professionals failed", error);
-        return {
-          ok: false,
-          error: "Não foi possível buscar profissionais.",
-          details: describeError(error),
-        };
-      }
-
-      const matches = (Array.isArray(data) ? data : [])
-        .map(asMatch)
-        .filter((row): row is SearchMatch => row !== null);
-
-      for (const match of matches) {
-        keepBestScore(similarityById, match.professional_id, match.similarity);
-      }
-    }
+    const tokens = queryTokens(normalizeQuery);
 
     const { data: documents, error: lexicalError } = await supabase
       .from("professional_embeddings")
@@ -183,8 +159,6 @@ export async function searchProfessionals(
     if (lexicalError) {
       console.error("hybrid lexical search failed", lexicalError);
     } else {
-      const tokens = queryTokens(normalizeQuery);
-
       for (const document of documents ?? []) {
         if (typeof document.professional_id !== "string") {
           continue;
@@ -197,6 +171,49 @@ export async function searchProfessionals(
         if (score > 0) {
           keepBestScore(similarityById, document.professional_id, score);
         }
+      }
+    }
+
+    try {
+      for (const variant of normalizeQuery.split(" ")) {
+        const queryEmbedding = await embed(variant);
+        const { data, error } = await supabase.rpc("search_professionals", {
+          query_embedding: queryEmbedding,
+          match_count: SEARCH_MATCH_COUNT,
+        });
+
+        if (error) {
+          console.error("search_professionals failed", error);
+          if (similarityById.size === 0) {
+            return {
+              ok: false,
+              error: "Não foi possível buscar profissionais.",
+              details: describeError(error),
+            };
+          }
+          break;
+        }
+
+        const vectorMatches = (Array.isArray(data) ? data : [])
+          .map(asMatch)
+          .filter((row): row is SearchMatch => row !== null);
+
+        for (const match of vectorMatches) {
+          keepBestScore(
+            similarityById,
+            match.professional_id,
+            match.similarity
+          );
+        }
+      }
+    } catch (error) {
+      console.error("Semantic search failed", error);
+      if (similarityById.size === 0) {
+        return {
+          ok: false,
+          error: "Não foi possível buscar profissionais.",
+          details: describeError(error),
+        };
       }
     }
 
