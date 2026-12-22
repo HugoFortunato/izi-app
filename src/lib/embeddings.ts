@@ -15,10 +15,6 @@ async function loadTransformers(): Promise<TransformersModule> {
 }
 
 function asWebResponse(response: Response): Response {
-  if (response instanceof Response) {
-    return response;
-  }
-
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
