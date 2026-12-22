@@ -1,6 +1,3 @@
-import { join } from "node:path";
-import { pathToFileURL } from "node:url";
-
 import type { FeatureExtractionPipeline } from "@huggingface/transformers";
 
 const MODEL_ID = "Xenova/paraphrase-multilingual-MiniLM-L12-v2";
@@ -11,12 +8,6 @@ type TransformersModule = typeof import("@huggingface/transformers");
 let extractorPromise: Promise<FeatureExtractionPipeline> | null = null;
 
 async function loadTransformers(): Promise<TransformersModule> {
-  if (process.env.VERCEL) {
-    const webEntry = join(process.cwd(), "src/vendor/transformers.web.js");
-
-    return import(pathToFileURL(webEntry).href) as Promise<TransformersModule>;
-  }
-
   return import("@huggingface/transformers");
 }
 
