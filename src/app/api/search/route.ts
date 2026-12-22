@@ -19,7 +19,10 @@ export async function GET(request: Request) {
   const outcome = await searchProfessionals(query);
 
   if (!outcome.ok) {
-    return NextResponse.json({ error: outcome.error }, { status: 500 });
+    return NextResponse.json(
+      { error: outcome.error, details: outcome.details },
+      { status: 500 }
+    );
   }
 
   return NextResponse.json({

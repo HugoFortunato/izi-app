@@ -8,7 +8,19 @@ let extractorPromise: Promise<FeatureExtractionPipeline> | null = null;
 async function getExtractor(): Promise<FeatureExtractionPipeline> {
   if (!extractorPromise) {
     extractorPromise = import("@huggingface/transformers").then(
-      ({ pipeline }) => pipeline("feature-extraction", MODEL_ID)
+      async ({ env, pipeline }) => {
+        env.allowLocalModels = false;
+
+        if (process.env.VERCEL) {
+          env.cacheDir = "/tmp/transformers-cache";
+        }
+
+        return pipeline(
+          "feature-extraction",
+          MODEL_ID,
+          process.env.VERCEL ? { device: "wasm", dtype: "q8" } : {}
+        );
+      }
     );
   }
 

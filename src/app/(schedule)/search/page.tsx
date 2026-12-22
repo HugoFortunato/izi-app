@@ -48,7 +48,9 @@ export default async function SearchPage({ searchParams }: PageProps) {
     const outcome = await searchProfessionals(query);
 
     if (!outcome.ok) {
-      error = outcome.error;
+      error = outcome.details
+        ? `${outcome.error} ${outcome.details}`
+        : outcome.error;
     } else {
       results = await Promise.all(
         outcome.results.map(async (professional) => ({

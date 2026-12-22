@@ -15,7 +15,32 @@ export type SearchResult = PublicProfessional & {
 
 export type SearchProfessionalsResult =
   | { ok: true; query: string; results: SearchResult[] }
-  | { ok: false; error: string };
+  | { ok: false; error: string; details?: string };
+
+function describeError(error: unknown): string {
+  if (!error) {
+    return "erro desconhecido";
+  }
+
+  if (typeof error === "string") {
+    return error;
+  }
+
+  if (typeof error === "object") {
+    const record = error as {
+      message?: unknown;
+      code?: unknown;
+      details?: unknown;
+      hint?: unknown;
+    };
+
+    return [record.code, record.message, record.details, record.hint]
+      .filter((value) => typeof value === "string" && value.trim().length > 0)
+      .join(" — ");
+  }
+
+  return String(error);
+}
 
 type SearchMatch = {
   professional_id: string;
@@ -97,7 +122,11 @@ export async function searchProfessionals(
 
       if (error) {
         console.error("search_professionals failed", error);
-        return { ok: false, error: "Não foi possível buscar profissionais." };
+        return {
+          ok: false,
+          error: "Não foi possível buscar profissionais.",
+          details: describeError(error),
+        };
       }
 
       const matches = (Array.isArray(data) ? data : [])
@@ -142,6 +171,10 @@ export async function searchProfessionals(
     };
   } catch (error) {
     console.error("Semantic search failed", error);
-    return { ok: false, error: "Não foi possível buscar profissionais." };
+    return {
+      ok: false,
+      error: "Não foi possível buscar profissionais.",
+      details: describeError(error),
+    };
   }
 }
