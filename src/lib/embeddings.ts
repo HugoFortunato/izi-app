@@ -21,8 +21,13 @@ function createVercelFileCache(root: string) {
   return {
     async match(request: string) {
       const filePath = filePathFor(request);
+
       if (!existsSync(filePath)) {
         return undefined;
+      }
+
+      if (request.endsWith(".onnx")) {
+        return filePath;
       }
 
       return new Response(readFileSync(filePath));
@@ -62,9 +67,11 @@ async function getExtractor(): Promise<FeatureExtractionPipeline> {
           };
         }
 
-        return pipeline("feature-extraction", MODEL_ID, {
-          cache_dir: process.env.VERCEL ? VERCEL_CACHE_DIR : undefined,
-        });
+        return pipeline(
+          "feature-extraction",
+          MODEL_ID,
+          process.env.VERCEL ? { cache_dir: VERCEL_CACHE_DIR, dtype: "q8" } : {}
+        );
       })
       .catch((error) => {
         extractorPromise = null;
