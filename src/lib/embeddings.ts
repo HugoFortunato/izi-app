@@ -12,19 +12,46 @@ type TransformersModule = typeof import("@huggingface/transformers");
 
 let extractorPromise: Promise<FeatureExtractionPipeline> | null = null;
 
+const NODE_ENTRY_SUFFIX =
+  "node_modules/@huggingface/transformers/dist/transformers.node.mjs";
+
 const importUnbundled = new Function(
   "specifier",
   "return import(specifier)"
 ) as (specifier: string) => Promise<TransformersModule>;
 
-async function loadTransformers(): Promise<TransformersModule> {
-  const nodeEntry = join(
-    process.cwd(),
-    "node_modules/@huggingface/transformers/dist/transformers.node.mjs"
-  );
+function findNodeEntry(): string | null {
+  const roots = [process.cwd(), "/var/task"];
+  let dir = process.cwd();
 
-  if (existsSync(nodeEntry)) {
+  for (let depth = 0; depth < 6; depth += 1) {
+    roots.push(dir);
+    const parent = join(dir, "..");
+    if (parent === dir) {
+      break;
+    }
+    dir = parent;
+  }
+
+  for (const root of roots) {
+    const candidate = join(root, NODE_ENTRY_SUFFIX);
+    if (existsSync(candidate)) {
+      return candidate;
+    }
+  }
+
+  return null;
+}
+
+async function loadTransformers(): Promise<TransformersModule> {
+  const nodeEntry = findNodeEntry();
+
+  if (nodeEntry) {
     return importUnbundled(pathToFileURL(nodeEntry).href);
+  }
+
+  if (process.env.VERCEL) {
+    throw new Error(`Transformers Node entry missing (cwd=${process.cwd()}).`);
   }
 
   return import("@huggingface/transformers");
