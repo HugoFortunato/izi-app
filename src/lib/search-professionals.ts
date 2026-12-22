@@ -8,6 +8,7 @@ import { createClient } from "@/utils/supabase/server";
 
 export const SEARCH_MATCH_COUNT = 1000000;
 export const SEARCH_MIN_SIMILARITY = 0.2;
+export const SEARCH_LEXICAL_SCORE = 1;
 
 export type SearchResult = PublicProfessional & {
   similarity: number;
@@ -73,6 +74,61 @@ function asMatch(row: unknown): SearchMatch | null {
   };
 }
 
+function stripDiacritics(text: string): string {
+  return text.normalize("NFD").replace(/\p{M}/gu, "");
+}
+
+function foldDiacritics(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function normalizedText(text: string): string {
+  return foldDiacritics(stripDiacritics(text));
+}
+
+function queryTokens(query: string): string[] {
+  return query.split(" ").filter((token) => token.length >= 2);
+}
+
+function lexicalScore(
+  content: string,
+  query: string,
+  tokens: string[]
+): number {
+  const haystack = normalizedText(content);
+
+  if (!haystack) {
+    return 0;
+  }
+
+  if (query.length >= 2 && haystack.includes(query)) {
+    return SEARCH_LEXICAL_SCORE;
+  }
+
+  if (tokens.length > 0 && tokens.every((token) => haystack.includes(token))) {
+    return SEARCH_LEXICAL_SCORE;
+  }
+
+  return 0;
+}
+
+function keepBestScore(
+  similarityById: Map<string, number>,
+  professionalId: string,
+  similarity: number
+) {
+  const previous = similarityById.get(professionalId) ?? 0;
+
+  if (similarity > previous) {
+    similarityById.set(professionalId, similarity);
+  }
+}
+
 export function parseSearchQuery(value: string | string[] | undefined): string {
   if (Array.isArray(value)) {
     return value[0]?.trim() ?? "";
@@ -85,24 +141,6 @@ export async function searchProfessionals(
   rawQuery: string
 ): Promise<SearchProfessionalsResult> {
   const query = rawQuery.trim();
-
-  function stripDiacritics(text: string): string {
-    return text.normalize("NFD").replace(/\p{M}/gu, "");
-  }
-
-  function foldDiacritics(text: string): string {
-    return text
-      .normalize("NFD")
-      .replace(/\p{M}/gu, "")
-      .toLowerCase()
-      .replace(/\s+/g, " ")
-      .trim();
-  }
-
-  const normalizedText = (text: string) => {
-    return foldDiacritics(stripDiacritics(text));
-  };
-
   const normalizeQuery = normalizedText(query);
 
   if (!normalizeQuery) {
@@ -134,13 +172,34 @@ export async function searchProfessionals(
         .filter((row): row is SearchMatch => row !== null);
 
       for (const match of matches) {
-        const previous = similarityById.get(match.professional_id) ?? 0;
+        keepBestScore(similarityById, match.professional_id, match.similarity);
+      }
+    }
 
-        if (match.similarity > previous) {
-          similarityById.set(match.professional_id, match.similarity);
+    const { data: documents, error: lexicalError } = await supabase
+      .from("professional_embeddings")
+      .select("professional_id, content");
+
+    if (lexicalError) {
+      console.error("hybrid lexical search failed", lexicalError);
+    } else {
+      const tokens = queryTokens(normalizeQuery);
+
+      for (const document of documents ?? []) {
+        if (typeof document.professional_id !== "string") {
+          continue;
+        }
+
+        const content =
+          typeof document.content === "string" ? document.content : "";
+        const score = lexicalScore(content, normalizeQuery, tokens);
+
+        if (score > 0) {
+          keepBestScore(similarityById, document.professional_id, score);
         }
       }
     }
+
     const matches = [...similarityById.entries()]
       .map(([professional_id, similarity]) => ({
         professional_id,
