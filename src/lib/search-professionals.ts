@@ -7,7 +7,7 @@ import {
 import { createClient } from "@/utils/supabase/server";
 
 export const SEARCH_MATCH_COUNT = 1000000;
-export const SEARCH_MIN_SIMILARITY = 0.1;
+export const SEARCH_MIN_SIMILARITY = 0.2;
 
 export type SearchResult = PublicProfessional & {
   similarity: number;
