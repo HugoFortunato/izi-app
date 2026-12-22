@@ -1,5 +1,4 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -15,8 +14,10 @@ let extractorPromise: Promise<FeatureExtractionPipeline> | null = null;
 
 async function loadTransformers(): Promise<TransformersModule> {
   if (process.env.VERCEL) {
-    const require = createRequire(join(process.cwd(), "package.json"));
-    const entry = require.resolve("@huggingface/transformers");
+    const entry = join(
+      process.cwd(),
+      "node_modules/@huggingface/transformers/dist/transformers.node.mjs"
+    );
     const loaded = (await import(pathToFileURL(entry).href)) as
       | TransformersModule
       | { default: TransformersModule };
