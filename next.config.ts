@@ -5,16 +5,9 @@ const supabaseHostname = process.env.NEXT_PUBLIC_SUPABASE_URL
   : "*.supabase.co";
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: [
-    "@huggingface/transformers",
-    "onnxruntime-node",
-    "onnxruntime-web",
-  ],
+  serverExternalPackages: ["@huggingface/transformers", "onnxruntime-web"],
   outputFileTracingIncludes: {
-    "/*": [
-      "./node_modules/onnxruntime-node/**/*",
-      "./node_modules/@huggingface/transformers/dist/**/*",
-    ],
+    "/*": ["./node_modules/@huggingface/transformers/dist/transformers.web.js"],
   },
   experimental: {
     serverActions: {

@@ -5,28 +5,21 @@ import type { FeatureExtractionPipeline } from "@huggingface/transformers";
 
 const MODEL_ID = "Xenova/paraphrase-multilingual-MiniLM-L12-v2";
 const EMBEDDING_DIMENSIONS = 384;
+const WEB_ENTRY = join(
+  process.cwd(),
+  "node_modules/@huggingface/transformers/dist/transformers.web.js"
+);
 
 type TransformersModule = typeof import("@huggingface/transformers");
 
 let extractorPromise: Promise<FeatureExtractionPipeline> | null = null;
 
 async function loadTransformers(): Promise<TransformersModule> {
-  try {
-    return await import("@huggingface/transformers");
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-
-    if (!/onnxruntime-node/i.test(message)) {
-      throw error;
-    }
-
-    const webEntry = join(
-      process.cwd(),
-      "node_modules/@huggingface/transformers/dist/transformers.web.js"
-    );
-
-    return import(pathToFileURL(webEntry).href) as Promise<TransformersModule>;
+  if (process.env.VERCEL) {
+    return import(pathToFileURL(WEB_ENTRY).href) as Promise<TransformersModule>;
   }
+
+  return import("@huggingface/transformers");
 }
 
 async function getExtractor(): Promise<FeatureExtractionPipeline> {
