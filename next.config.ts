@@ -36,6 +36,13 @@ const nextConfig: NextConfig = {
   outputFileTracingExcludes: {
     "**": embeddingTraceExcludes,
   },
+  webpack: (config, { isServer }) => {
+    if (isServer) {
+      config.resolve.conditionNames = ["node", "import", "require", "default"];
+    }
+
+    return config;
+  },
   experimental: {
     serverActions: {
       bodySizeLimit: "3mb",
